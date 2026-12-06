@@ -32,6 +32,26 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 ---
 
+## 📸 Real-Hardware Gallery / Ảnh thực tế trên Sony α7C FW 2.02
+
+| 🎞️ Sample Photo (SOOC Film LUT) / Ảnh chụp thực tế | 📱 A7C II Vertical Touch Menu (`MenuA7C2.mod`) |
+| :---: | :---: |
+| ![Sample Photo SOOC](docs/images/01_sample_lut.jpg) | ![A7C II Vertical Menu](docs/images/02_menu_a7c2.jpg) |
+| *Straight-out-of-camera sample with real-time BIONZ X hardware LUT (`Leica High-Contrast BW`)* | *3-column vertical touch + D-pad menu inspired by α7C II / α7 IV* |
+
+| ⚙️ Classic Menu `★ Mods` Toggle / Bật tắt Mod trong Menu cũ | 📷 Live View with LUT Active / Màn hình sau khi nạp LUT |
+| :---: | :---: |
+| ![Classic Menu Mods Tab](docs/images/03_mods_tab.jpg) | ![Live View with LUT Active](docs/images/04_liveview_lut.jpg) |
+| *Tab 7 (`★ Mods`) to toggle `A7C II Menu`, `Look Picker`, and `Menu Touch Full`* | *Real-time hardware LUT preview directly on the α7C Live View screen* |
+
+<p align="center">
+  <b>🎨 In-Camera Look Picker Menu (<code>LookPicker.mod</code> — 60fps Left-Edge Slide) / Menu chỉnh LUT trực tiếp trên máy</b><br/><br/>
+  <img src="docs/images/05_look_picker.jpg" alt="Look Picker Menu" width="600" /><br/>
+  <i>Switch 18 SD <code>/ZVC/*.BIN</code> film looks, adjust <code>Strength</code>, <code>Tune</code> 6-axis ISP color parameters, and compare <code>Orig</code> live</i>
+</p>
+
+---
+
 ## ✨ Current Features (Verified on Real Sony α7C FW 2.02)
 
 ### 1. Camera Plugins (`fw202_src/`)
