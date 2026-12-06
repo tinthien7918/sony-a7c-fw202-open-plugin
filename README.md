@@ -8,8 +8,9 @@
 > This is an **independent, non-commercial, open-source educational and interoperability research project** created for personal experimentation and learning on user-owned hardware.  
 > - **Not affiliated with, endorsed by, or sponsored by Sony Group Corporation** or any camera manufacturer.  
 > - **Zero proprietary Sony code, firmware dumps, binaries, encryption keys, or copyrighted UI assets** are distributed in this repository. All source code here is clean-room MIT-licensed C, ARM assembly, Python, and Web (HTML/CSS/JS).  
-> - All trademarks (`Sony`, `α7C`, `BIONZ X`, `Fujifilm`, `Canon`, `Ricoh`, `Hasselblad`, `Kodak`, `Leica`, `ARRI`) are the property of their respective owners and are used strictly for descriptive / compatibility reference.  
+> - All trademarks (`Sony`, `α7C`, `BIONZ X`, `Fujifilm`, `Canon`, `Ricoh`, `Hasselblad`, `Kodak`, `Leica`, `ARRI`) are the property of their respective owners and are used strictly for descriptive / compatibility reference.
 > - **Use at your own risk.** Pure-RAM mode makes zero persistent writes to camera flash.
+> - **Good-Faith Contact:** If any rights holder believes any content in this repository requires attribution adjustment or removal, please open a GitHub Issue and it will be addressed promptly.
 
 ---
 
@@ -26,7 +27,8 @@ This project builds directly upon the pioneering open-source research of the Son
 
 - **[waisiwei17/sony-a7c-open-plugin](https://github.com/waisiwei17/sony-a7c-open-plugin)** (MIT License) — Core α7C FW 2.00 architecture: `mlv2` Mod Loader v2, `MenuTouchFull.mod`, `LookPicker.mod`, `zvc_fl4.ko` kernel LUT pipeline, `ZVLOOK01` bundle format, and Stage 2.3 minimal Boot Shell (`a7c_preload.so` + `a7c_bootd.elf`).
 - **[ma1co/Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE)** (MIT License) — Sony USB Senser shell & protocol research.
-- **[zv-e10-toolkit](https://github.com/ma1co/Sony-PMCA-RE)** & **bionz-x-research** (MIT License) — BIONZ X reverse-engineering and Windows USB transport fixes.
+- **Open-Source BIONZ X Community (`zv-e10-toolkit`, `bionz-x-research`)** (MIT License) — BIONZ X reverse-engineering and Windows USB transport fixes.
+- **Desktop Dependencies:** `pywebview` (BSD-3), `pyusb` (BSD-3), `pycryptodomex` (BSD-2 / Public Domain). `Zadig` is external and not bundled.
 
 See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 

@@ -9,12 +9,21 @@ This project incorporates and adapts open-source components under the MIT Licens
 
 2. Sony-PMCA-RE (https://github.com/ma1co/Sony-PMCA-RE)
    License: MIT
-   USB Senser protocol & transport documentation.
+   USB Senser protocol & transport libraries.
 
-3. AI Assistance Notice:
-   Porting to FW 2.02, MenuA7C2.mod, 60fps LookPicker enhancements, WBI-safe
+3. Python / Desktop App Open-Source Dependencies (used to build A7C LUT Studio):
+   - pywebview (BSD-3-Clause), pyusb (BSD-3-Clause), pycryptodomex (BSD-2-Clause / Public Domain).
+   - Zadig / libusb-win32 is NOT bundled; users download it separately from https://zadig.akeo.ie/.
+
+4. AI Assistance & Authorship Notice:
+   Maintained by tinthien7918 as a non-commercial, educational open-source research project.
+   FW 2.02 symbol porting, MenuA7C2.mod, 60fps LookPicker enhancements, WBI-safe
    bsa_server Boot Shell adaptation, and A7C LUT Studio desktop app were
    developed with assistance from Antigravity (Google DeepMind AI).
 
-NO PROPRIETARY SONY BINARIES, FIRMWARE IMAGES, OR COPYRIGHTED ASSETS ARE
-INCLUDED IN THIS REPOSITORY.
+5. Trademarks & Proprietary Assets:
+   All camera/film trademarks (Sony, α7C, BIONZ X, Fujifilm, Canon, Ricoh,
+   Hasselblad, Kodak, Leica, ARRI) belong to their respective owners and are
+   used solely for descriptive compatibility reference.
+   NO PROPRIETARY SONY BINARIES, FIRMWARE IMAGES, ENCRYPTION KEYS, OR
+   COPYRIGHTED ASSETS ARE INCLUDED IN THIS REPOSITORY OR ITS RELEASES.
