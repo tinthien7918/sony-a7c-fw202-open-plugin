@@ -63,15 +63,61 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 ---
 
-## 🚀 Quick Start (Hướng dẫn cài đặt cho Sony α7C FW 2.02)
+## 🚀 Quick Start / Hướng dẫn cài đặt (English & Tiếng Việt)
 
-> **Prerequisites (Điều kiện bắt buộc trên máy ảnh):**
+- **[🇺🇸 English Guide](#-english-guide-sony-α7c-fw-202)**
+- **[🇻🇳 Hướng dẫn Tiếng Việt](#-hướng-dẫn-tiếng-việt-sony-α7c-fw-202)**
+
+---
+
+### 🇺🇸 English Guide (Sony α7C FW 2.02)
+
+> **Camera Prerequisites:**
+> - Sony **ILCE-7C** (α7C Mark 1) running **Firmware Ver. 2.02** (`Setup → Version`).
+> - Set **`Bluetooth Function = ON`**, **`Airplane Mode = OFF`**, and **`USB Connection = Mass Storage`**.
+> - Battery level **> 50%**.
+
+#### Choose Your Install Mode (Type 1 vs Type 2 vs Restore Stock)
+
+| Mode | After Battery Pull / Power Off | Writes to Camera Flash? | Button in `A7C-LUT-Studio-Pro.exe` |
+| :--- | :--- | :--- | :--- |
+| **🧪 Type 1: Pure-RAM** | Resets to 100% stock on battery pull | **No (0% Flash writes)** | `🧪 Type 1: Pure-RAM Test` |
+| **⚡ Type 2: Auto-Boot** | **Survives battery pull** (auto-loads in ~4–5s) | Writes small boot shell to `/setting/a7c_boot` + `/etc/ld.so.preload` (auto-backs up first) | `⚡ Type 2: Install Auto-Boot` |
+| **🔄 Restore 100% Stock** | Returns camera to **100% factory stock** | Cleanly removes `/etc/ld.so.preload` & `/setting/a7c_boot` | `🔄 Restore 100% Stock` |
+
+#### Step 1: Download `A7C-LUT-Studio-Pro.exe`
+1. Download **`A7C-LUT-Studio-Pro.exe`** from the **[Releases](https://github.com/tinthien7918/sony-a7c-fw202-open-plugin/releases)** page (verify SHA-256 against `SHA256SUMS.txt`).
+2. *Note:* Because this is an unsigned community open-source binary, Windows SmartScreen may show *"Windows protected your PC"* → click **More info → Run anyway** (or run from source: `python a7c-lut-studio/desktop_app.py`).
+
+#### Step 2: One-Time Mod Install (Type 1 or Type 2)
+*Note: Installing the mod (Type 1, Type 2, or Restore Stock) requires the **Zadig (`libusb-win32`)** driver once so the app can communicate over Sony USB Service Mode.*
+1. Connect your α7C (powered ON, **Mass Storage** mode) to your Windows PC via USB.
+2. Download & open **[Zadig](https://zadig.akeo.ie/)** → **Options → List All Devices** → select **`ILCE-7C`** (USB ID `054C:0D29`) → select **`libusb-win32`** → click **Replace Driver**.
+3. Open **`A7C-LUT-Studio-Pro.exe`** (click **EN / VI** in the top-right to switch language) and scroll to **🛠️ 2. Install Camera Mod Firmware**:
+   - For **zero-flash testing**: click **`🧪 Type 1: Pure-RAM Test`**.
+   - For **permanent daily use (survives battery pull)**: click **`⚡ Type 2: Install Auto-Boot`** → confirm → wait 5–10s (the app automatically saves a backup to `Documents\A7C-LUT-Studio-Backup\`) → unplug USB, power off, pull the battery for 10s, and power back on (mods auto-load in ~4–5s).
+4. **After Type 2 is installed (recommended):** Open **Device Manager → libusb-win32 USB Devices → right-click `ILCE-7C` → Uninstall device** (check *Attempt to remove the driver*), then replug USB. Your camera will mount as a normal USB drive for **zero-driver LUT management**!
+
+#### Step 3: Everyday LUT Management (Zero Driver Needed)
+1. Plug your α7C (standard Windows Mass Storage) or SD card into your PC.
+2. Open **`A7C-LUT-Studio-Pro.exe`** → drop `.cube` files (or use the 18 built-in pro film looks) → click **`🎨 1-Click Save Colors to SD / Camera`**.
+3. Use **`📂 Packs on Camera / SD Card (/ZVC/)`** at the bottom-right to scan packs, click **`✏️ Edit`** to add/remove looks, or **`🗑️ Delete`** old packs.
+4. On camera: swipe from the left edge (or hold `MENU` for 0.6s) → **Look Picker → Import → Scan → Load**.
+
+#### 🔄 How to Restore 100% Factory Stock
+- **1-Click via App (Recommended):** Plug camera in with Zadig (`libusb-win32`) → open `A7C-LUT-Studio-Pro.exe` → click **`🔄 Restore 100% Stock`** → confirm → unplug USB & pull battery for 10s.
+- **Instant Hardware Kill-Switch (No PC Needed):** Create an empty file named **`A7C_OFF`** on the root of your SD card and insert it — Auto-Boot will skip loading and boot 100% stock.
+
+---
+
+### 🇻🇳 Hướng dẫn Tiếng Việt (Sony α7C FW 2.02)
+
+> **Điều kiện bắt buộc trên máy ảnh:**
 > - Sony **ILCE-7C** (α7C Mark 1) đúng **Firmware Ver. 2.02** (`Setup → Version`).
-> - Bật **`Bluetooth Function = ON`**, tắt **`Airplane Mode = OFF`**.
-> - Đặt **`USB Connection = Mass Storage`**.
+> - Bật **`Bluetooth Function = ON`**, tắt **`Airplane Mode = OFF`**, đặt **`USB Connection = Mass Storage`**.
 > - Pin trên **50%**.
 
-### Chọn chế độ cài đặt (Type 1 vs Type 2 vs Restore Stock)
+#### Chọn chế độ cài đặt (Kiểu 1 vs Kiểu 2 vs Về zin)
 
 | Chế độ | Khi tháo pin / tắt máy | Ghi vào Flash máy? | Nút trong `A7C-LUT-Studio-Pro.exe` |
 | :--- | :--- | :--- | :--- |
@@ -79,13 +125,11 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 | **⚡ Kiểu 2: Auto-Boot** | **Rút pin / tắt máy không mất** (tự nạp sau 4–5s) | Ghi 2 file nhỏ vào `/setting/a7c_boot` + `/etc/ld.so.preload` (tự backup trước) | `⚡ Kiểu 2: Cài Auto-Boot (Rút pin không mất)` |
 | **🔄 Về zin 100%** | Trả máy ảnh về **100% nguyên bản** | Xóa sạch `/etc/ld.so.preload` & `/setting/a7c_boot` | `🔄 Về zin 100%` |
 
----
-
-### Bước 1: Tải `A7C-LUT-Studio-Pro.exe`
-1. Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **Releases** (kiểm tra mã SHA-256 trong `SHA256SUMS.txt`).
+#### Bước 1: Tải `A7C-LUT-Studio-Pro.exe`
+1. Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **[Releases](https://github.com/tinthien7918/sony-a7c-fw202-open-plugin/releases)** (kiểm tra mã SHA-256 trong `SHA256SUMS.txt`).
 2. *Lưu ý:* Vì đây là phần mềm mã nguồn mở cộng đồng chưa ký chứng chỉ thương mại, Windows SmartScreen có thể hiện *"Windows protected your PC"* → bấm **More info → Run anyway** (hoặc tự chạy từ mã nguồn: `python a7c-lut-studio/desktop_app.py`).
 
-### Bước 2: Cài Mod lần đầu (Kiểu 1 hoặc Kiểu 2 — chỉ cần làm 1 lần)
+#### Bước 2: Cài Mod lần đầu (Kiểu 1 hoặc Kiểu 2 — chỉ cần làm 1 lần)
 *Lưu ý: Cắm cáp USB để cài Mod (Kiểu 1, Kiểu 2 hoặc Về zin) cần driver **Zadig (`libusb-win32`)** để gửi lệnh USB Service Mode.*
 1. Cắm cáp USB từ máy ảnh α7C (đang bật nguồn, chế độ **Mass Storage**) vào PC.
 2. Tải & mở **[Zadig](https://zadig.akeo.ie/)** → menu **Options → List All Devices** → chọn **`ILCE-7C`** (USB ID `054C:0D29`) → chọn driver **`libusb-win32`** → bấm **Replace Driver**.
@@ -94,13 +138,13 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
    - Muốn **dùng lâu dài, rút pin không mất**: bấm **`⚡ Kiểu 2: Cài Auto-Boot`** → xác nhận → đợi 5–10 giây (app tự động sao lưu vào `Documents\A7C-LUT-Studio-Backup\`) → thấy báo thành công thì rút cáp, tắt máy, tháo pin 10 giây rồi lắp lại (đợi 4–5 giây Mod tự nạp).
 4. **Sau khi cài xong Kiểu 2 (khuyên dùng):** Mở **Device Manager → libusb-win32 USB Devices → chuột phải `ILCE-7C` → Uninstall device** (tick *Attempt to remove the driver*) rồi rút cáp cắm lại. Từ giờ cắm máy ảnh vào PC sẽ nhận ổ đĩa thẻ nhớ bình thường để nạp màu LUT **không cần driver**!
 
-### Bước 3: Nạp / Quản lý màu LUT hàng ngày (Không cần Zadig)
+#### Bước 3: Nạp / Quản lý màu LUT hàng ngày (Không cần Zadig)
 1. Cắm dây USB vào máy ảnh α7C (driver Windows mặc định) hoặc cắm thẻ SD vào PC.
 2. Mở **`A7C-LUT-Studio-Pro.exe`** → kéo thả file `.cube` (hoặc dùng sẵn 18 màu phim mẫu) → bấm nút Xanh **`🎨 1-Click Nạp màu vào Thẻ SD / Máy ảnh`**.
 3. Dùng mục **`📂 Gói màu đang có trong Máy ảnh / Thẻ SD (/ZVC/)`** ở góc dưới phải để quét, bấm **`✏️ Mở sửa`** (xóa/thêm màu trong gói cũ) hoặc **`🗑️ Xóa`** gói màu không dùng.
 4. Trên máy ảnh: vuốt cạnh trái (hoặc giữ nút `MENU` 0.6 giây) để mở **Look Picker → Import → Scan → Load**.
 
-### 🔄 Cách đưa máy ảnh Về zin 100% (Gỡ sạch Auto-Boot)
+#### 🔄 Cách đưa máy ảnh Về zin 100% (Gỡ sạch Auto-Boot)
 - **Cách nhanh bằng App (Khuyên dùng):** Cắm máy ảnh với driver Zadig (`libusb-win32`) → mở `A7C-LUT-Studio-Pro.exe` → bấm **`🔄 Về zin 100%`** → xác nhận → rút cáp & tháo pin 10 giây. Máy ảnh trở về 100% nguyên bản!
 - **Tắt tạm thời không cần PC (Kill-switch phần cứng):** Tạo 1 file trống tên **`A7C_OFF`** ở thư mục gốc thẻ SD rồi lắp vào máy ảnh — Auto-Boot sẽ tự bỏ qua và khởi động chế độ zin 100%.
 
