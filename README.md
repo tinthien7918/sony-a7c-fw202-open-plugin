@@ -47,7 +47,7 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 - **3D `.cube` → `ZVLOOK01` (`.bin`) Fitter** with live photo A/B split preview, 96-point Tone Curve, and 3×3 Color Matrix inspector.
 - **Zero-Driver 1-Click Save to Camera / SD Card:** Plug your α7C (standard Windows Mass Storage) or SD card into PC — no Zadig driver required for LUTs! Automatically enforces Sony 8.3 `.BIN` naming.
 - **Built-in `/ZVC/` SD Pack Manager:** Scan all `.bin` packs on your camera/SD card, view every look name inside each `.bin`, open any pack to remove/add looks, or delete packs in 1 click.
-- **Separated Advanced Mod Installer (Zadig USB):** Clearly separated from LUT management.
+- **Separated Mod Installer & 1-Click Restore Stock (Zadig USB):** Includes **🧪 Type 1 (Pure-RAM)**, **⚡ Type 2 (Auto-Boot — survives battery pull, with automatic pre-flash backup)**, and **🔄 Restore 100% Stock ("Về zin 100%")**.
 
 ---
 
@@ -59,13 +59,48 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Hướng dẫn cài đặt cho Sony α7C FW 2.02)
 
-### Option A: Manage LUTs on Windows (No Driver Needed)
-1. Download **`A7C-LUT-Studio-Pro.exe`** from the GitHub **Releases** page (verify checksum with `SHA256SUMS.txt`).
-   - *Note:* Because this is an unsigned community open-source binary, Windows SmartScreen may show *"Windows protected your PC"* → click **More info → Run anyway** (or run from source: `python a7c-lut-studio/desktop_app.py`).
-2. Plug your Sony α7C (Mass Storage mode) or SD card into your PC.
-3. Click **🎨 1-Click Save Colors to SD / Camera** → on camera open **Look Picker → Import → Scan → Load**.
+> **Prerequisites (Điều kiện bắt buộc trên máy ảnh):**
+> - Sony **ILCE-7C** (α7C Mark 1) đúng **Firmware Ver. 2.02** (`Setup → Version`).
+> - Bật **`Bluetooth Function = ON`**, tắt **`Airplane Mode = OFF`**.
+> - Đặt **`USB Connection = Mass Storage`**.
+> - Pin trên **50%**.
+
+### Chọn chế độ cài đặt (Type 1 vs Type 2 vs Restore Stock)
+
+| Chế độ | Khi tháo pin / tắt máy | Ghi vào Flash máy? | Nút trong `A7C-LUT-Studio-Pro.exe` |
+| :--- | :--- | :--- | :--- |
+| **🧪 Kiểu 1: Pure-RAM** | Tắt nguồn/tháo pin là về zin ngay | **Không (0% ghi Flash)** | `🧪 Kiểu 1: Chạy thử trên RAM (Rút pin về zin)` |
+| **⚡ Kiểu 2: Auto-Boot** | **Rút pin / tắt máy không mất** (tự nạp sau 4–5s) | Ghi 2 file nhỏ vào `/setting/a7c_boot` + `/etc/ld.so.preload` (tự backup trước) | `⚡ Kiểu 2: Cài Auto-Boot (Rút pin không mất)` |
+| **🔄 Về zin 100%** | Trả máy ảnh về **100% nguyên bản** | Xóa sạch `/etc/ld.so.preload` & `/setting/a7c_boot` | `🔄 Về zin 100%` |
+
+---
+
+### Bước 1: Tải `A7C-LUT-Studio-Pro.exe`
+1. Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **Releases** (kiểm tra mã SHA-256 trong `SHA256SUMS.txt`).
+2. *Lưu ý:* Vì đây là phần mềm mã nguồn mở cộng đồng chưa ký chứng chỉ thương mại, Windows SmartScreen có thể hiện *"Windows protected your PC"* → bấm **More info → Run anyway** (hoặc tự chạy từ mã nguồn: `python a7c-lut-studio/desktop_app.py`).
+
+### Bước 2: Cài Mod lần đầu (Kiểu 1 hoặc Kiểu 2 — chỉ cần làm 1 lần)
+*Lưu ý: Cắm cáp USB để cài Mod (Kiểu 1, Kiểu 2 hoặc Về zin) cần driver **Zadig (`libusb-win32`)** để gửi lệnh USB Service Mode.*
+1. Cắm cáp USB từ máy ảnh α7C (đang bật nguồn, chế độ **Mass Storage**) vào PC.
+2. Tải & mở **[Zadig](https://zadig.akeo.ie/)** → menu **Options → List All Devices** → chọn **`ILCE-7C`** (USB ID `054C:0D29`) → chọn driver **`libusb-win32`** → bấm **Replace Driver**.
+3. Mở **`A7C-LUT-Studio-Pro.exe`**, kéo xuống mục **🛠️ 2. Cài đặt phần mềm Mod**:
+   - Muốn **chạy thử an toàn tuyệt đối (0% ghi Flash)**: bấm **`🧪 Kiểu 1: Chạy thử trên RAM`**.
+   - Muốn **dùng lâu dài, rút pin không mất**: bấm **`⚡ Kiểu 2: Cài Auto-Boot`** → xác nhận → đợi 5–10 giây (app tự động sao lưu vào `Documents\A7C-LUT-Studio-Backup\`) → thấy báo thành công thì rút cáp, tắt máy, tháo pin 10 giây rồi lắp lại (đợi 4–5 giây Mod tự nạp).
+4. **Sau khi cài xong Kiểu 2 (khuyên dùng):** Mở **Device Manager → libusb-win32 USB Devices → chuột phải `ILCE-7C` → Uninstall device** (tick *Attempt to remove the driver*) rồi rút cáp cắm lại. Từ giờ cắm máy ảnh vào PC sẽ nhận ổ đĩa thẻ nhớ bình thường để nạp màu LUT **không cần driver**!
+
+### Bước 3: Nạp / Quản lý màu LUT hàng ngày (Không cần Zadig)
+1. Cắm dây USB vào máy ảnh α7C (driver Windows mặc định) hoặc cắm thẻ SD vào PC.
+2. Mở **`A7C-LUT-Studio-Pro.exe`** → kéo thả file `.cube` (hoặc dùng sẵn 18 màu phim mẫu) → bấm nút Xanh **`🎨 1-Click Nạp màu vào Thẻ SD / Máy ảnh`**.
+3. Dùng mục **`📂 Gói màu đang có trong Máy ảnh / Thẻ SD (/ZVC/)`** ở góc dưới phải để quét, bấm **`✏️ Mở sửa`** (xóa/thêm màu trong gói cũ) hoặc **`🗑️ Xóa`** gói màu không dùng.
+4. Trên máy ảnh: vuốt cạnh trái (hoặc giữ nút `MENU` 0.6 giây) để mở **Look Picker → Import → Scan → Load**.
+
+### 🔄 Cách đưa máy ảnh Về zin 100% (Gỡ sạch Auto-Boot)
+- **Cách nhanh bằng App (Khuyên dùng):** Cắm máy ảnh với driver Zadig (`libusb-win32`) → mở `A7C-LUT-Studio-Pro.exe` → bấm **`🔄 Về zin 100%`** → xác nhận → rút cáp & tháo pin 10 giây. Máy ảnh trở về 100% nguyên bản!
+- **Tắt tạm thời không cần PC (Kill-switch phần cứng):** Tạo 1 file trống tên **`A7C_OFF`** ở thư mục gốc thẻ SD rồi lắp vào máy ảnh — Auto-Boot sẽ tự bỏ qua và khởi động chế độ zin 100%.
+
+---
 
 ### Option B: Build Firmware 2.02 Mods from Source
 Requires `arm-none-eabi-gcc` (Cortex-A5, `-mfpu=vfpv3-d16 -mfloat-abi=softfp`) and Python 3.11+:

@@ -20,9 +20,12 @@ const I18N = {
     dropHint: "Hoặc bấm để chọn (hỗ trợ 3D .cube 17³/33³/65³ và gói .bin có sẵn)",
     exportBtn: "⬇ Lưu .bin",
     secLut: "🎨 1. Nạp màu LUT (Không cần Driver)",
-    secMod: "🛠️ 2. Nạp phần mềm Mod (Riêng biệt — dùng Zadig USB)",
+    secMod: "🛠️ 2. Cài đặt phần mềm Mod (Riêng biệt — dùng Zadig USB)",
     saveSdBtn: "🎨 1-Click Nạp màu vào Thẻ SD / Máy ảnh",
-    pushUsbBtn: "🛠️ Nạp phần mềm Mod vào RAM máy ảnh (Zadig)",
+    pushUsbBtn: "🧪 Kiểu 1: Chạy thử trên RAM (Rút pin về zin)",
+    installAutoBootBtn: "⚡ Kiểu 2: Cài Auto-Boot (Rút pin không mất)",
+    restoreStockBtn: "🔄 Về zin 100%",
+    modTip: 'Cần driver <b>Zadig (libusb-win32)</b> + bật <b>Bluetooth = ON</b> trên máy ảnh. Cài xong Kiểu 2 có thể gỡ Zadig để cắm máy nhận ổ đĩa nạp màu LUT bình thường.',
     sdTip: 'Cắm dây USB vào máy ảnh A7C (driver mặc định) hoặc cắm thẻ SD → bấm nút Xanh → trên máy ảnh mở <b>Look Picker → Import → Scan → Load</b>.',
     uploadPhoto: "📷 Chọn ảnh của bạn",
     origBadge: "Gốc (Stock)",
@@ -45,7 +48,10 @@ const I18N = {
     secLut: "🎨 1. Load LUT Colors (No Driver Needed)",
     secMod: "🛠️ 2. Install Camera Mod Firmware (Separate — Zadig USB)",
     saveSdBtn: "🎨 1-Click Save Colors to SD / Camera",
-    pushUsbBtn: "🛠️ Install Mod Suite to Camera RAM (Zadig)",
+    pushUsbBtn: "🧪 Type 1: Pure-RAM Test (Pull battery to reset)",
+    installAutoBootBtn: "⚡ Type 2: Install Auto-Boot (Survives battery pull)",
+    restoreStockBtn: "🔄 Restore 100% Stock",
+    modTip: 'Requires <b>Zadig (libusb-win32)</b> + <b>Bluetooth = ON</b> on camera. After Type 2 install, you can uninstall Zadig so Windows mounts the camera as a normal USB drive for LUTs.',
     sdTip: 'Plug USB into A7C (standard Mass Storage) or insert SD card → click Green button → on camera open <b>Look Picker → Import → Scan → Load</b>.',
     uploadPhoto: "📷 Upload Photo",
     origBadge: "Original (Stock)",
@@ -632,6 +638,70 @@ $("btnPushUsb").addEventListener("click", async () => {
       setToast(`✅ Nạp thành công ${res.pack} (${looks.length} màu)! Rút cáp → Look Picker → Import → Scan → Load!`);
     } else {
       setToast(res?.error || "Nạp USB thất bại", true);
+    }
+  } catch (err) {
+    setToast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("btnInstallAutoBoot")?.addEventListener("click", async () => {
+  const btn = $("btnInstallAutoBoot");
+  try {
+    if (!window.pywebview?.api?.install_auto_boot) {
+      setToast("Chức năng cài Auto-Boot hoạt động trong bản app .exe!", true);
+      return;
+    }
+    const ok = confirm(
+      "⚡ CÀI ĐẶT KIỂU 2: AUTO-BOOT (Rút pin / tắt máy không mất Mod)\n\n" +
+      "Kiểm tra nhanh trước khi bấm OK:\n" +
+      "• Máy ảnh Sony α7C đúng Firmware Ver. 2.02\n" +
+      "• Pin > 50%, đã bật Bluetooth = ON & tắt Airplane Mode\n" +
+      "• Đã cài driver Zadig (libusb-win32) cho máy ảnh\n" +
+      "• KHÔNG rút cáp USB trong 5–10 giây khi đang cài\n\n" +
+      "An toàn: App sẽ tự động sao lưu vào Documents\\A7C-LUT-Studio-Backup trước khi ghi, có chống boot-loop tự động và có thể bấm 'Về zin 100%' bất cứ lúc nào.\n\n" +
+      "Bạn muốn tiếp tục cài Auto-Boot?"
+    );
+    if (!ok) return;
+    btn.disabled = true;
+    setToast("⏳ Đang sao lưu & cài đặt Auto-Boot lên Sony A7C FW 2.02 (KHÔNG rút cáp)...");
+    const res = await window.pywebview.api.install_auto_boot();
+    if (res && res.ok) {
+      setToast(
+        `✅ CÀI AUTO-BOOT THÀNH CÔNG! Đã sao lưu tại ${res.backup_dir}. Hãy rút cáp USB → tắt máy → tháo pin 10 giây → lắp pin bật lại (đợi 4–5 giây Mod sẽ tự nạp)!`
+      );
+    } else {
+      setToast(res?.error || "Cài Auto-Boot thất bại", true);
+    }
+  } catch (err) {
+    setToast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("btnRestoreStock")?.addEventListener("click", async () => {
+  const btn = $("btnRestoreStock");
+  try {
+    if (!window.pywebview?.api?.uninstall_auto_boot) {
+      setToast("Chức năng Về zin 100% hoạt động trong bản app .exe!", true);
+      return;
+    }
+    const ok = confirm(
+      "🔄 VỀ ZIN 100% (Gỡ sạch Auto-Boot & trả máy về nguyên bản)\n\n" +
+      "App sẽ xóa hoàn toàn /etc/ld.so.preload và /setting/a7c_boot trên máy ảnh Sony α7C FW 2.02.\n" +
+      "(Lưu ý: Cần máy ảnh đang cắm cáp với driver Zadig libusb-win32).\n\n" +
+      "Bạn chắc chắn muốn gỡ Mod và đưa máy ảnh về zin 100%?"
+    );
+    if (!ok) return;
+    btn.disabled = true;
+    setToast("⏳ Đang gỡ sạch Auto-Boot và đưa máy ảnh về zin...");
+    const res = await window.pywebview.api.uninstall_auto_boot();
+    if (res && res.ok) {
+      setToast("✅ ĐÃ VỀ ZIN 100%! Hãy rút cáp USB → tắt máy → tháo pin 10 giây → lắp lại là máy ảnh nguyên bản như lúc mới mua!");
+    } else {
+      setToast(res?.error || "Gỡ Auto-Boot thất bại", true);
     }
   } catch (err) {
     setToast(err.message, true);

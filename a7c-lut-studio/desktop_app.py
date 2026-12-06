@@ -363,37 +363,36 @@ class DesktopApi:
         target.unlink()
         return {"ok": True, "filename": safe}
 
+    def _find_payload(self, flat_name: str, dev_rel: str) -> Path:
+        pdir = get_payload_dir()
+        p1 = pdir / flat_name
+        if p1.is_file():
+            return p1
+        p2 = pdir / dev_rel
+        if p2.is_file():
+            return p2
+        p3 = get_base_dir().parent / "sony-a7c-open-plugin-main" / "release" / "beta-stage1-ram" / "payloads" / "03_lut_kernel" / flat_name
+        if p3.is_file():
+            return p3
+        raise FileNotFoundError(f"Thiếu file payload: {flat_name}")
+
     def push_to_camera_usb(self, suggested_name: str, b64_data: str) -> dict:
-        """1-Click Pure-RAM deploy (mlv2 + MenuTouchFull + Left LookPicker + zvc_fl4_fw202) + upload .bin to /tmp_bt/ZVC/."""
+        """Type 1: 1-Click Pure-RAM deploy (mlv2 + MenuTouchFull + MenuA7C2 + LookPicker + zvc_fl4_fw202) + upload .bin to /tmp_bt/ZVC/."""
         try:
             raw_bin = base64.b64decode(b64_data)
             stem = Path(suggested_name).stem
             clean_stem = re.sub(r"[^A-Za-z0-9_]+", "", stem).upper()[:8] or "FILMS18"
             clean_name = f"{clean_stem}.BIN"
 
-            pdir = get_payload_dir()
-            # Support both bundled flat a7c_payloads/ and dev fw202_build/
-            def _find_payload(flat_name: str, dev_rel: str) -> Path:
-                p1 = pdir / flat_name
-                if p1.is_file():
-                    return p1
-                p2 = pdir / dev_rel
-                if p2.is_file():
-                    return p2
-                p3 = get_base_dir().parent / "sony-a7c-open-plugin-main" / "release" / "beta-stage1-ram" / "payloads" / "03_lut_kernel" / flat_name
-                if p3.is_file():
-                    return p3
-                raise FileNotFoundError(f"Missing payload: {flat_name}")
-
             payload_files = [
-                (_find_payload("mlv2_guard_compact.elf", "mlv2/mlv2_guard_compact.elf"), "/tmp_bt/mlv2_guard"),
-                (_find_payload("mlv2.req", "mlv2/mlv2.req"), "/tmp_bt/mlv2.req"),
-                (_find_payload("core.bin", "mlv2/core.bin"), "/tmp_bt/mlv2/core.bin"),
-                (_find_payload("MenuTouchFull.mod", "menu_touch_full/MenuTouchFull.mod"), "/tmp_bt/mods/MenuTouchFull.mod"),
-                (_find_payload("MenuA7C2.mod", "menu_a7c2/MenuA7C2.mod"), "/tmp_bt/mods/MenuA7C2.mod"),
-                (_find_payload("LookPicker.mod", "look_picker/LookPicker.mod"), "/tmp_bt/mods/LookPicker.mod"),
-                (_find_payload("zvc_fl4_fw202.ko", "zvc_fl4_fw202.ko"), "/tmp_bt/zvc_fl4.ko"),
-                (_find_payload("zvc_ctl.elf", "zvc_ctl.elf"), "/tmp_bt/zvc_ctl"),
+                (self._find_payload("mlv2_guard_compact.elf", "mlv2/mlv2_guard_compact.elf"), "/tmp_bt/mlv2_guard"),
+                (self._find_payload("mlv2.req", "mlv2/mlv2.req"), "/tmp_bt/mlv2.req"),
+                (self._find_payload("core.bin", "mlv2/core.bin"), "/tmp_bt/mlv2/core.bin"),
+                (self._find_payload("MenuTouchFull.mod", "menu_touch_full/MenuTouchFull.mod"), "/tmp_bt/mods/MenuTouchFull.mod"),
+                (self._find_payload("MenuA7C2.mod", "menu_a7c2/MenuA7C2.mod"), "/tmp_bt/mods/MenuA7C2.mod"),
+                (self._find_payload("LookPicker.mod", "look_picker/LookPicker.mod"), "/tmp_bt/mods/LookPicker.mod"),
+                (self._find_payload("zvc_fl4_fw202.ko", "zvc_fl4_fw202.ko"), "/tmp_bt/zvc_fl4.ko"),
+                (self._find_payload("zvc_ctl.elf", "zvc_ctl.elf"), "/tmp_bt/zvc_ctl"),
             ]
 
             _configure_libusb0()
@@ -473,6 +472,167 @@ class DesktopApi:
                 "bytes": len(raw_bin),
                 "installed_now": info["installed_now"],
             }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def install_auto_boot(self) -> dict:
+        """Type 2: Install Stage 2.3 WBI-safe Auto-Boot (/setting/a7c_boot + /etc/ld.so.preload) with mandatory pre-flash backup."""
+        try:
+            preload_bytes = self._find_payload("a7c_preload.so", "boot_a7c_fw202/a7c_preload.so").read_bytes()
+            bootd_bytes = self._find_payload("a7c_bootd.elf", "boot_a7c_fw202/a7c_bootd.elf").read_bytes()
+            if EXPECTED_VER not in preload_bytes or EXPECTED_VER not in bootd_bytes:
+                raise RuntimeError("Lỗi kiểm tra phiên bản FW 2.02 trong file a7c_preload.so / a7c_bootd.elf!")
+
+            payload_map = [
+                (self._find_payload("core.bin", "mlv2/core.bin"), "a7c_boot/core.bin"),
+                (self._find_payload("mlv2.req", "mlv2/mlv2.req"), "a7c_boot/mlv2.req"),
+                (self._find_payload("mlv2_guard_compact.elf", "mlv2/mlv2_guard_compact.elf"), "a7c_boot/mlv2_guard"),
+                (self._find_payload("zvc_fl4_fw202.ko", "zvc_fl4_fw202.ko"), "a7c_boot/zvc_fl4.ko"),
+                (self._find_payload("MenuTouchFull.mod", "menu_touch_full/MenuTouchFull.mod"), "mods/MenuTouchFull.mod"),
+                (self._find_payload("MenuA7C2.mod", "menu_a7c2/MenuA7C2.mod"), "mods/MenuA7C2.mod"),
+                (self._find_payload("LookPicker.mod", "look_picker/LookPicker.mod"), "mods/LookPicker.mod"),
+            ]
+
+            _configure_libusb0()
+            _stub_unused_pmca()
+            vdir = str(get_vendor_usb_dir())
+            if vdir not in sys.path:
+                sys.path.insert(0, vdir)
+            warnings.filterwarnings("ignore", category=SyntaxWarning, module=r"pmca\..*")
+            from pmca.commands.usb import senserShellCommand
+            import zve10_senser
+
+            info = {"connected": False, "backup_dir": ""}
+
+            def _on_camera(camera):
+                info["connected"] = True
+                ver = _read_fc(camera, "/version.txt").rstrip(b"\r\n\x00")
+                if ver != EXPECTED_VER:
+                    raise RuntimeError(f"Sai firmware! Chỉ hỗ trợ A7C Ver. 2.02 (máy báo: {ver.decode('ascii', 'replace')})")
+
+                camera.setTerminalEnable(True)
+                try:
+                    _drain(camera.dev, 0.7)
+                    mounts = _exec_sh(camera.dev, "m", "grep /tmp_bt /proc/mounts || true")["output"]
+                    if not re.search(r"\s/tmp_bt\s+tmpfs\s+rw[, ]", mounts):
+                        raise RuntimeError("Chưa thấy /tmp_bt! Hãy bật Bluetooth = ON và tắt Airplane Mode trên máy ảnh rồi cắm lại.")
+
+                    # Mandatory read-only backup BEFORE any flash write
+                    ts = time.strftime("%Y%m%d_%H%M%S")
+                    bdir = Path.home() / "Documents" / "A7C-LUT-Studio-Backup" / f"fw202_{ts}"
+                    bdir.mkdir(parents=True, exist_ok=True)
+                    (bdir / "version.txt").write_bytes(ver + b"\n")
+                    (bdir / "mounts.txt").write_text(_exec_sh(camera.dev, "bm", "cat /proc/mounts")["output"] + "\n", encoding="utf-8")
+                    (bdir / "ld_so_preload_before.txt").write_text(
+                        _exec_sh(camera.dev, "bp", "cat /etc/ld.so.preload 2>/dev/null || echo NONE")["output"] + "\n",
+                        encoding="utf-8",
+                    )
+                    (bdir / "setting_ls_before.txt").write_text(
+                        _exec_sh(camera.dev, "bs", "ls -la /setting")["output"] + "\n",
+                        encoding="utf-8",
+                    )
+                    info["backup_dir"] = str(bdir)
+
+                    # Stage & verify all files in /tmp_bt/sd_stage/ first
+                    _exec_sh(
+                        camera.dev,
+                        "mk",
+                        "busybox mkdir -p /tmp_bt/sd_stage/a7c_boot /tmp_bt/sd_stage/mods "
+                        "/setting/a7c_boot/sd/a7c_boot /setting/a7c_boot/sd/mods",
+                    )
+                    _write_verify_ram(camera, "/tmp_bt/sd_stage/a7c_preload.so", preload_bytes)
+                    _write_verify_ram(camera, "/tmp_bt/sd_stage/a7c_bootd.elf", bootd_bytes)
+                    _write_verify_ram(camera, "/tmp_bt/sd_stage/ld.so.preload", b"/setting/a7c_boot/a7c_preload.so\n")
+                    for src_path, rel_dst in payload_map:
+                        _write_verify_ram(camera, f"/tmp_bt/sd_stage/{rel_dst}", src_path.read_bytes())
+
+                    # Copy to /setting/a7c_boot/, chmod, sync, then write /etc/ld.so.preload LAST
+                    chk = _exec_sh(
+                        camera.dev,
+                        "inst",
+                        "busybox cp /tmp_bt/sd_stage/a7c_preload.so /setting/a7c_boot/a7c_preload.so && "
+                        "busybox cp /tmp_bt/sd_stage/a7c_bootd.elf /setting/a7c_boot/a7c_bootd.elf && "
+                        "busybox cp /tmp_bt/sd_stage/a7c_boot/* /setting/a7c_boot/sd/a7c_boot/ && "
+                        "busybox cp /tmp_bt/sd_stage/mods/* /setting/a7c_boot/sd/mods/ && "
+                        "busybox chmod 755 /setting/a7c_boot /setting/a7c_boot/a7c_preload.so /setting/a7c_boot/a7c_bootd.elf && "
+                        "busybox chmod 644 /setting/a7c_boot/sd/a7c_boot/* /setting/a7c_boot/sd/mods/* && "
+                        "busybox rm -f /setting/a7c_boot/boot.guard /setting/a7c_boot/disable && "
+                        "sync && "
+                        "busybox cp /tmp_bt/sd_stage/ld.so.preload /etc/ld.so.preload && "
+                        "busybox chmod 644 /etc/ld.so.preload && "
+                        "sync && "
+                        "busybox rm -rf /tmp_bt/sd_stage && "
+                        "cat /etc/ld.so.preload && echo INSTALL_OK",
+                        timeout=60.0,
+                    )["output"]
+                    if "INSTALL_OK" not in chk:
+                        raise RuntimeError(f"Cài Auto-Boot thất bại: {chk}")
+                finally:
+                    try:
+                        camera.setTerminalEnable(False)
+                    except Exception:
+                        pass
+
+            if os.name == "nt":
+                zve10_senser.install("length")
+            senserShellCommand(driverName="libusb", complete=_on_camera)
+
+            if not info["connected"]:
+                return {
+                    "ok": False,
+                    "error": "Không tìm thấy máy ảnh Sony A7C! Kiểm tra cáp USB, bật máy (Mass Storage) và đã cài driver Zadig libusb-win32.",
+                }
+            return {"ok": True, "backup_dir": info["backup_dir"]}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def uninstall_auto_boot(self) -> dict:
+        """Restore Stock (Về zin 100%): cleanly remove /etc/ld.so.preload and /setting/a7c_boot."""
+        try:
+            _configure_libusb0()
+            _stub_unused_pmca()
+            vdir = str(get_vendor_usb_dir())
+            if vdir not in sys.path:
+                sys.path.insert(0, vdir)
+            warnings.filterwarnings("ignore", category=SyntaxWarning, module=r"pmca\..*")
+            from pmca.commands.usb import senserShellCommand
+            import zve10_senser
+
+            info = {"connected": False}
+
+            def _on_camera(camera):
+                info["connected"] = True
+                ver = _read_fc(camera, "/version.txt").rstrip(b"\r\n\x00")
+                if ver != EXPECTED_VER:
+                    raise RuntimeError(f"Sai firmware! Chỉ hỗ trợ A7C Ver. 2.02 (máy báo: {ver.decode('ascii', 'replace')})")
+
+                camera.setTerminalEnable(True)
+                try:
+                    _drain(camera.dev, 0.7)
+                    out = _exec_sh(
+                        camera.dev,
+                        "un",
+                        "busybox rm -rf /etc/ld.so.preload /setting/a7c_boot; sync; echo UNINSTALL_OK",
+                        timeout=30.0,
+                    )["output"]
+                    if "UNINSTALL_OK" not in out:
+                        raise RuntimeError(f"Gỡ Auto-Boot thất bại: {out}")
+                finally:
+                    try:
+                        camera.setTerminalEnable(False)
+                    except Exception:
+                        pass
+
+            if os.name == "nt":
+                zve10_senser.install("length")
+            senserShellCommand(driverName="libusb", complete=_on_camera)
+
+            if not info["connected"]:
+                return {
+                    "ok": False,
+                    "error": "Không tìm thấy máy ảnh Sony A7C! Kiểm tra cáp USB, bật máy (Mass Storage) và đã cài driver Zadig libusb-win32.",
+                }
+            return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 

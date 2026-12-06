@@ -14,7 +14,10 @@ Built on the open-source `ZVLOOK01` format and plugin ecosystem from [waisiwei17
 - **3D `.cube` → BIONZ X 4-Pipeline Fitter:** Drag & drop any 17³ / 33³ / 65³ `.cube` LUT, preview live A/B split on your own photos, inspect the 96-point Tone Curve & 3×3 Color Matrix.
 - **Zero-Driver 1-Click Save to Camera / SD Card:** Plug your Sony A7C (standard Mass Storage) or SD card into Windows — no Zadig driver needed to manage LUTs! Auto-formats strict Sony 8.3 `.BIN` filenames.
 - **Built-in `/ZVC/` Pack Manager:** Scan all `.bin` packs currently on your camera / SD card, see every look name inside each `.bin`, open any pack to remove/add looks, or delete unwanted packs in 1 click.
-- **Separate Advanced Mod Installer (Zadig USB):** Clearly separated from LUT management so beginners never mix them up.
+- **Separate Mod Installer & Restore Stock (Zadig USB):** Clearly separated from LUT management with 3 dedicated buttons:
+  - **🧪 Type 1 (Pure-RAM):** Test mods in RAM only (zero flash writes; pull battery to reset).
+  - **⚡ Type 2 (Auto-Boot):** Install Stage 2.3 WBI-safe Auto-Boot with automatic pre-flash backup (survives battery pull).
+  - **🔄 Restore 100% Stock ("Về zin 100%"):** Cleanly removes `/etc/ld.so.preload` and `/setting/a7c_boot` in 1 click.
 
 ## 🛡️ Windows SmartScreen ("Windows protected your PC")
 
