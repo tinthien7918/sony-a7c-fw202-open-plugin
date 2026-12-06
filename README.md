@@ -106,6 +106,7 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 #### 🔄 How to Restore 100% Factory Stock
 - **1-Click via App (Recommended):** Plug camera in with Zadig (`libusb-win32`) → open `A7C-LUT-Studio-Pro.exe` → click **`🔄 Restore 100% Stock`** → confirm → unplug USB & pull battery for 10s.
+- **Clean up Windows PC driver (Recommended):** While the camera is plugged in (or right before unplugging), open **Device Manager → libusb-win32 USB Devices → right-click `ILCE-7C` → Uninstall device** (check *Attempt to remove the driver*). Now both your camera and your PC are 100% back to stock!
 - **Instant Hardware Kill-Switch (No PC Needed):** Create an empty file named **`A7C_OFF`** on the root of your SD card and insert it — Auto-Boot will skip loading and boot 100% stock.
 
 ---
@@ -146,6 +147,7 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 #### 🔄 Cách đưa máy ảnh Về zin 100% (Gỡ sạch Auto-Boot)
 - **Cách nhanh bằng App (Khuyên dùng):** Cắm máy ảnh với driver Zadig (`libusb-win32`) → mở `A7C-LUT-Studio-Pro.exe` → bấm **`🔄 Về zin 100%`** → xác nhận → rút cáp & tháo pin 10 giây. Máy ảnh trở về 100% nguyên bản!
+- **Gỡ sạch driver Zadig trên PC (Khuyên dùng):** Mở **Device Manager → libusb-win32 USB Devices → chuột phải `ILCE-7C` → Uninstall device** (tick *Attempt to remove the driver*) để gỡ hẳn driver Zadig, trả cả máy ảnh lẫn máy tính về sạch sẽ nguyên bản 100%!
 - **Tắt tạm thời không cần PC (Kill-switch phần cứng):** Tạo 1 file trống tên **`A7C_OFF`** ở thư mục gốc thẻ SD rồi lắp vào máy ảnh — Auto-Boot sẽ tự bỏ qua và khởi động chế độ zin 100%.
 
 ---
