@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="a7c-lut-studio/app_icon.png" alt="A7C LUT Studio Icon" width="96" />
+</p>
+
 # Sony α7C (ILCE-7C FW 2.02) Open Plugin & A7C LUT Studio
 
 > **⚠️ Legal Disclaimer & Non-Affiliation Notice**  

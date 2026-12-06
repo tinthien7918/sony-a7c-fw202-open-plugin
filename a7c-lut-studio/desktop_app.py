@@ -637,9 +637,47 @@ class DesktopApi:
             return {"ok": False, "error": str(exc)}
 
 
+def _apply_win32_icon(ico_path: Path, title: str = "A7C LUT Studio") -> None:
+    """Force-apply app.ico to both window titlebar and Windows taskbar via Win32 WM_SETICON."""
+    if os.name != "nt" or not ico_path.is_file():
+        return
+    try:
+        user32 = ctypes.windll.user32
+        IMAGE_ICON = 1
+        LR_LOADFROMFILE = 0x0010
+        LR_DEFAULTSIZE = 0x0040
+        WM_SETICON = 0x0080
+        ICON_SMALL = 0
+        ICON_BIG = 1
+        hicon_big = user32.LoadImageW(0, str(ico_path), IMAGE_ICON, 48, 48, LR_LOADFROMFILE)
+        hicon_small = user32.LoadImageW(0, str(ico_path), IMAGE_ICON, 16, 16, LR_LOADFROMFILE)
+        if not hicon_big:
+            hicon_big = user32.LoadImageW(0, str(ico_path), IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE)
+        if not hicon_small:
+            hicon_small = hicon_big
+        for _ in range(30):
+            hwnd = user32.FindWindowW(None, title)
+            if hwnd:
+                if hicon_big:
+                    user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, hicon_big)
+                if hicon_small:
+                    user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, hicon_small)
+                break
+            time.sleep(0.15)
+    except Exception:
+        pass
+
+
 def main() -> None:
     global _WINDOW
+    if os.name == "nt":
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("A7C.LUTStudio.Pro.1")
+        except Exception:
+            pass
+
     web_dir = get_web_dir()
+    ico_path = web_dir / "app.ico"
     handler = functools.partial(QuietHandler, directory=str(web_dir))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = httpd.server_address[1]
@@ -656,8 +694,16 @@ def main() -> None:
         background_color="#0b0d12",
         js_api=api,
     )
+    if ico_path.is_file():
+        threading.Thread(target=_apply_win32_icon, args=(ico_path, "A7C LUT Studio"), daemon=True).start()
     try:
-        webview.start(debug=False)
+        if ico_path.is_file():
+            try:
+                webview.start(debug=False, icon=str(ico_path))
+            except TypeError:
+                webview.start(debug=False)
+        else:
+            webview.start(debug=False)
     finally:
         httpd.shutdown()
         httpd.server_close()
