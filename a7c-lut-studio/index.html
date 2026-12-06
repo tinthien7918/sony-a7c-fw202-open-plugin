@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A7C LUT Studio — Open-Source Sony α7C Film Look Packer</title>
+  <link rel="icon" type="image/png" href="app_icon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">α7C</div>
+      <div>
+        <h1>A7C LUT Studio</h1>
+        <p data-i18n="subtitle">Công cụ mã nguồn mở chuyển đổi .cube &amp; đóng gói .bin (/ZVC/) cho Sony α7C</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnScanDev" data-i18n="scanDev">🔍 Scan Device</button>
+      <button id="btnLoadStarter" data-i18n="loadStarter">✨ Thêm 8 màu phim mẫu</button>
+      <button id="btnLang">EN / VI</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: Bundle Manager -->
+    <section class="card">
+      <div class="card-title">
+        <span data-i18n="bundleTitle">Gói màu (ZVLOOK01)</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button id="btnImportFile" data-i18n="importBtn" style="padding:5px 10px;font-size:12px">📂 Import .cube/.bin</button>
+          <span class="pill" id="slotCounter">0 / 18</span>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        <strong data-i18n="dropTitle">Kéo thả file .cube hoặc .bin vào đây</strong>
+        <span data-i18n="dropHint">Hoặc bấm để chọn (hỗ trợ 3D .cube 17³/33³/65³ và gói .bin có sẵn)</span>
+        <input type="file" id="fileInput" accept=".cube,.bin" multiple hidden />
+      </div>
+
+      <div class="look-list" id="lookList"></div>
+
+      <div class="export-bar">
+        <div style="font-size:11.5px;font-weight:700;color:var(--emerald);letter-spacing:0.3px;text-transform:uppercase" data-i18n="secLut">🎨 1. Nạp màu LUT (Không cần Driver)</div>
+        <div class="field-row">
+          <input type="text" id="bundleName" value="FILMS18.BIN" placeholder="FILMS18.BIN (tối đa 8 ký tự)" maxlength="12" />
+          <button id="btnExport" data-i18n="exportBtn">⬇ Lưu .bin</button>
+        </div>
+        <div class="field-row">
+          <button class="success" id="btnSaveSD" style="flex:1;justify-content:center;padding:12px 14px;font-size:14px;font-weight:700" data-i18n="saveSdBtn">🎨 1-Click Nạp màu vào Thẻ SD / Máy ảnh</button>
+        </div>
+        <div id="deviceStatusBox" style="font-size:12px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;line-height:1.5;color:var(--muted)">
+          🔍 Đang tự động dò thẻ SD / Máy ảnh Sony A7C...
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.45" data-i18n="sdTip">
+          Cắm dây USB vào máy ảnh A7C (driver mặc định) hoặc cắm thẻ SD → bấm nút Xanh → trên máy ảnh mở <b>Look Picker → Import → Scan → Load</b>.
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:4px 0" />
+        <div style="font-size:11.5px;font-weight:700;color:var(--accent);letter-spacing:0.3px;text-transform:uppercase" data-i18n="secMod">🛠️ 2. Nạp phần mềm Mod (Riêng biệt — dùng Zadig USB)</div>
+        <div class="field-row">
+          <button id="btnPushUsb" style="flex:1;justify-content:center;font-size:12.5px" data-i18n="pushUsbBtn">🛠️ Nạp phần mềm Mod vào RAM máy ảnh (Zadig)</button>
+        </div>
+        <div class="status-toast" id="statusToast"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Live Preview & BIONZ X Inspector -->
+    <section class="card">
+      <div class="card-title">
+        <span id="previewTitle">Preview</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="btnUploadPhoto" data-i18n="uploadPhoto">📷 Chọn ảnh của bạn</button>
+          <input type="file" id="photoInput" accept="image/*" hidden />
+        </div>
+      </div>
+
+      <div class="preview-stage" id="previewStage">
+        <canvas id="previewCanvas" width="900" height="600"></canvas>
+        <div class="split-line" id="splitLine" style="left:50%"></div>
+        <div class="split-badge left" data-i18n="origBadge">Original (Stock)</div>
+        <div class="split-badge right" id="lookBadge">Film Look</div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="slider-group">
+          <label for="strengthSlider" data-i18n="strength">Độ đậm (Strength):</label>
+          <input type="range" id="strengthSlider" min="0" max="100" step="10" value="100" />
+          <strong id="strengthVal">100%</strong>
+        </div>
+        <div class="slider-group">
+          <label for="splitSlider" data-i18n="splitLabel">So sánh A/B:</label>
+          <input type="range" id="splitSlider" min="0" max="100" value="50" />
+          <strong id="splitVal">50%</strong>
+        </div>
+      </div>
+
+      <div class="inspector-grid">
+        <div class="sub-card">
+          <h3 data-i18n="curveTitle">BIONZ X Tone Curve (96-pt Gamma)</h3>
+          <svg id="curveSvg" viewBox="0 0 260 130" width="100%" height="130" style="background:rgba(0,0,0,0.28);border-radius:8px"></svg>
+        </div>
+        <div class="sub-card">
+          <h3 data-i18n="matrixTitle">3×3 Color Matrix (÷1024)</h3>
+          <div class="matrix-grid" id="matrixGrid"></div>
+        </div>
+      </div>
+
+      <div class="sub-card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0" data-i18n="sdMgrTitle">📂 Gói màu đang có trong Máy ảnh / Thẻ SD (/ZVC/)</h3>
+          <button id="btnRefreshSdPacks" style="padding:4px 10px;font-size:11.5px" data-i18n="sdMgrRefresh">🔄 Quét /ZVC/</button>
+        </div>
+        <div id="sdPacksBox" style="font-size:12px;color:var(--muted);line-height:1.5">
+          Cắm dây USB máy ảnh (hoặc thẻ SD) rồi bấm <b>Quét /ZVC/</b> để xem danh sách file .bin và từng màu bên trong.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Open-Source (MIT) · Compatible with Sony ILCE-7C FW 2.00 &amp; 2.02 ·
+    Powered by <code>ZVLOOK01</code> format from <a href="https://github.com/waisiwei17/sony-a7c-open-plugin" target="_blank">sony-a7c-open-plugin</a>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

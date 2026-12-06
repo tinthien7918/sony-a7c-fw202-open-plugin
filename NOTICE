@@ -1,0 +1,20 @@
+THIRD-PARTY NOTICES AND ATTRIBUTION
+
+This project incorporates and adapts open-source components under the MIT License:
+
+1. sony-a7c-open-plugin (https://github.com/waisiwei17/sony-a7c-open-plugin)
+   License: MIT
+   Components adapted for Sony ILCE-7C FW 2.02: mlv2 loader, MenuTouchFull,
+   LookPicker, zvc_sd.h, ZVLOOK01 format, and Stage 2.3 minimal boot shell.
+
+2. Sony-PMCA-RE (https://github.com/ma1co/Sony-PMCA-RE)
+   License: MIT
+   USB Senser protocol & transport documentation.
+
+3. AI Assistance Notice:
+   Porting to FW 2.02, MenuA7C2.mod, 60fps LookPicker enhancements, WBI-safe
+   bsa_server Boot Shell adaptation, and A7C LUT Studio desktop app were
+   developed with assistance from Antigravity (Google DeepMind AI).
+
+NO PROPRIETARY SONY BINARIES, FIRMWARE IMAGES, OR COPYRIGHTED ASSETS ARE
+INCLUDED IN THIS REPOSITORY.

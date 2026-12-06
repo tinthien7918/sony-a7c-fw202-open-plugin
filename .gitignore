@@ -1,0 +1,25 @@
+# Strictly exclude all proprietary binaries, camera dumps, private backups & build artifacts
+fw202_bins/
+fw202_build/
+camera_backup*/
+release_assets/
+toolchain/
+.venv/
+__pycache__/
+*.pyc
+*.o
+*.elf
+*.so
+*.ko
+*.mod
+*.bin
+*.exe
+*.raw
+*.qcow2
+*.img
+*.log
+*.spec
+build/
+dist/
+.DS_Store
+Thumbs.db
