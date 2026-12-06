@@ -124,7 +124,10 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 1. Plug your α7C (standard Windows Mass Storage) or SD card into your PC.
 2. Open **`A7C-LUT-Studio-Pro.exe`** → drop `.cube` files (or use the 18 built-in pro film looks) → click **`🎨 1-Click Save Colors to SD / Camera`**.
 3. Use **`📂 Packs on Camera / SD Card (/ZVC/)`** at the bottom-right to scan packs, click **`✏️ Edit`** to add/remove looks, or **`🗑️ Delete`** old packs.
-4. On camera: swipe from the left edge (or hold `MENU` for 0.6s) → **Look Picker → Import → Scan → Load**.
+4. **In-Camera Controls (How to open menus):**
+   - **Open Film LUT Menu (`Look Picker`):** **Swipe from the left edge to the right (`⬅️ → ➡️`)** on the Live View screen (or press & hold the **`MENU`** button for 0.6s).
+   - **Load SD LUT Pack:** Inside `Look Picker` → tap **`Import` → `Scan` → select `.BIN` → `Load`**.
+   - **Switch A7C II Menu / Classic Menu:** Tap **`Classic`** at the bottom-left of the vertical menu, or toggle mods in Tab 7 (**`★ Mods`**) of the Classic menu.
 
 #### 🔄 How to Restore 100% Factory Stock
 - **1-Click via App (Recommended):** Plug camera in with Zadig (`libusb-win32`) → open `A7C-LUT-Studio-Pro.exe` → click **`🔄 Restore 100% Stock`** → confirm → unplug USB & pull battery for 10s.
@@ -165,7 +168,10 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 1. Cắm dây USB vào máy ảnh α7C (driver Windows mặc định) hoặc cắm thẻ SD vào PC.
 2. Mở **`A7C-LUT-Studio-Pro.exe`** → kéo thả file `.cube` (hoặc dùng sẵn 18 màu phim mẫu) → bấm nút Xanh **`🎨 1-Click Nạp màu vào Thẻ SD / Máy ảnh`**.
 3. Dùng mục **`📂 Gói màu đang có trong Máy ảnh / Thẻ SD (/ZVC/)`** ở góc dưới phải để quét, bấm **`✏️ Mở sửa`** (xóa/thêm màu trong gói cũ) hoặc **`🗑️ Xóa`** gói màu không dùng.
-4. Trên máy ảnh: vuốt cạnh trái (hoặc giữ nút `MENU` 0.6 giây) để mở **Look Picker → Import → Scan → Load**.
+4. **Cách thao tác mở Menu trên máy ảnh:**
+   - **Mở Menu màu phim LUT (`Look Picker`):** **Kéo / vuốt từ cạnh trái màn hình sang phải (`⬅️ → ➡️`)** ngay tại màn hình chụp Live View (hoặc nhấn giữ nút **`MENU`** khoảng 0.6 giây).
+   - **Nạp gói màu từ thẻ SD:** Trong `Look Picker` → bấm tab **`Import` → `Scan` → chọn file `.BIN` → `Load`**.
+   - **Chuyển qua lại giữa Menu A7C II & Menu cũ:** Bấm nút **`Classic`** ở góc dưới bên trái menu dọc, hoặc vào Tab cuối **`★ Mods`** trong menu cũ để bật/tắt từng mod.
 
 #### 🔄 Cách đưa máy ảnh Về zin 100% (Gỡ sạch Auto-Boot)
 - **Cách nhanh bằng App (Khuyên dùng):** Cắm máy ảnh với driver Zadig (`libusb-win32`) → mở `A7C-LUT-Studio-Pro.exe` → bấm **`🔄 Về zin 100%`** → xác nhận → rút cáp & tháo pin 10 giây. Máy ảnh trở về 100% nguyên bản!
