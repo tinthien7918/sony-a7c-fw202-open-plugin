@@ -4,6 +4,11 @@
 
 # Sony α7C (ILCE-7C FW 2.02) Open Plugin & A7C LUT Studio
 
+> [!CAUTION]
+> **⚠️ DO NOT UPDATE TO FIRMWARE 2.03 (`39119_08.2026013101`) / KHÔNG CẬP NHẬT LÊN FIRMWARE 2.03!**  
+> - **English:** Verified on real Sony α7C FW 2.03 hardware: Sony disabled standard USB Service Mode `FileControl` (`0xFF01`) and `Terminal` (`0x601:0x1f`) (both return error `128`). Standard installation via `A7C-LUT-Studio-Pro.exe` **only supports FW 2.02 (`39119_07.2025061901`)**, and Sony's official updater does not allow downgrading from 2.03 back to 2.02. **Stay on FW 2.02 if you want to use these plugins!**
+> - **Tiếng Việt:** Đã kiểm chứng thực tế trên máy Sony α7C FW 2.03: Sony đã khóa cổng `FileControl` (`0xFF01`) và `Terminal Shell` (`0x601:0x1f`) trong USB Service Mode (cả 2 đều trả mã lỗi `128`). App `A7C-LUT-Studio-Pro.exe` hiện **chỉ hỗ trợ FW 2.02 (`39119_07.2025061901`)** và Sony không cho hạ cấp từ 2.03 về 2.02. **Anh em đang ở FW 2.02 tuyệt đối khoan hãy cập nhật lên 2.03!**
+
 > **⚠️ Legal Disclaimer & Non-Affiliation Notice**  
 > This is an **independent, non-commercial, open-source educational and interoperability research project** created for personal experimentation and learning on user-owned hardware.  
 > - **Not affiliated with, endorsed by, or sponsored by Sony Group Corporation** or any camera manufacturer.  
