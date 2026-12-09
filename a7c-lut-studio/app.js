@@ -879,27 +879,50 @@ setTimeout(() => {
 }, 600);
 setInterval(pollCameraUsb, 2000);
 
-// === MANUAL FW 2.03 PLUGIN FOLDER PICKER ===
+// === MANUAL FW 2.03 PLUGIN FOLDER PICKER (EN / VI) ===
+function getUiLang() {
+  return (typeof currentLang !== "undefined" ? currentLang : (document.documentElement.lang || "vi")) === "en" ? "en" : "vi";
+}
+
 function syncFw203PluginBar() {
   const bar = document.getElementById("fw203PluginBar");
+  const btn = document.getElementById("btnPickFw203Plugin");
   if (!bar) return;
   const fw = (typeof getSelectedFw === "function") ? getSelectedFw() : "2.03";
   bar.style.display = (fw === "2.03") ? "block" : "none";
+  if (btn) {
+    const lang = getUiLang();
+    btn.textContent = lang === "en"
+      ? "📂 Select FW 2.03 Plugin Folder (plugins/)"
+      : "📂 Chọn thư mục Plugin FW 2.03 (plugins/)";
+  }
 }
 document.addEventListener("change", syncFw203PluginBar);
-setInterval(syncFw203PluginBar, 800);
+document.addEventListener("click", (e) => {
+  if (e.target && (e.target.id === "langToggle" || e.target.id === "btnLang" || e.target.closest("[data-lang]"))) {
+    setTimeout(syncFw203PluginBar, 50);
+  }
+});
+setInterval(syncFw203PluginBar, 700);
 
 document.getElementById("btnPickFw203Plugin")?.addEventListener("click", async () => {
+  const lang = getUiLang();
   const api = window.pywebview && window.pywebview.api;
   if (!api || typeof api.select_fw203_plugin_dir !== "function") {
-    setToast("⏳ Giao diện đang khởi tạo cầu nối API, hãy bấm lại sau 1 giây...", true);
+    setToast(lang === "en"
+      ? "⏳ Initializing API bridge, please click again in 1 second..."
+      : "⏳ Giao diện đang khởi tạo cầu nối API, hãy bấm lại sau 1 giây...", true);
     return;
   }
   const res = await api.select_fw203_plugin_dir();
   if (res?.cancelled) return;
   if (res?.ok) {
-    setToast("✅ Đã gắn thành công Plugin FW 2.03: " + res.plugin_dir);
+    setToast(lang === "en"
+      ? "✅ FW 2.03 Plugin folder linked: " + res.plugin_dir
+      : "✅ Đã gắn thành công Plugin FW 2.03: " + res.plugin_dir);
   } else {
-    setToast("❌ Lỗi nạp Plugin FW 2.03: " + (res?.error || "Không tìm thấy cam.py / pmca"), true);
+    setToast(lang === "en"
+      ? "❌ Failed to load FW 2.03 Plugin: " + (res?.error || "Missing cam.py / pmca")
+      : "❌ Lỗi nạp Plugin FW 2.03: " + (res?.error || "Không tìm thấy cam.py / pmca"), true);
   }
 });

@@ -186,7 +186,10 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 ---
 
-## 🔌 Firmware 2.03 Setup Guide...## 🛠️ Troubleshooting & Known Fixes / Xử lý lỗi thường gặp (EN & VI)
+## 🔌 Firmware 2.03 (`39119_08.2026013101`) Setup Guide / Hướng dẫn cài đặt từ A đến Z
+
+*(Lưu ý: Bạn có thể tìm thấy toàn bộ nội dung hướng dẫn chi tiết song ngữ Anh - Việt, cấu trúc cây thư mục và mã nguồn adapter cho FW 2.03 trong tài liệu gốc của dự án hoặc tệp script đính kèm).*
+## 🛠️ Troubleshooting & Known Fixes / Xử lý lỗi thường gặp (EN & VI)
 
 | Symptom / Hiện tượng | Root Cause / Nguyên nhân | Fix / Cách khắc phục |
 | :--- | :--- | :--- |
