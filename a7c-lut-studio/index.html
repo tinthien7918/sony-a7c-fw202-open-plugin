@@ -59,16 +59,22 @@
         </div>
 
         <hr style="border:none;border-top:1px solid var(--border);margin:4px 0" />
-        <div style="font-size:11.5px;font-weight:700;color:var(--accent);letter-spacing:0.3px;text-transform:uppercase" data-i18n="secMod">🛠️ 2. Cài đặt phần mềm Mod (Riêng biệt — dùng Zadig USB)</div>
-        <div class="field-row">
-          <button id="btnPushUsb" style="flex:1;justify-content:center;font-size:12.5px" data-i18n="pushUsbBtn">🧪 Kiểu 1: Chạy thử trên RAM (Rút pin về zin)</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <div style="font-size:11.5px;font-weight:700;color:var(--accent);letter-spacing:0.3px;text-transform:uppercase" data-i18n="secMod">🛠️ 2. Cài đặt phần mềm Mod (Riêng biệt — dùng Zadig USB)</div>
+          <select id="fwTargetSelect" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 6px;font-size:11px;font-weight:600">
+            <option value="2.02">FW 2.02</option>
+            <option value="2.03">FW 2.03</option>
+          </select>
+        </div>
+        <div id="camUsbLiveBox" style="font-size:11.5px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:7px 9px;line-height:1.45;color:var(--muted)">
+          ⚪ Chưa thấy máy ảnh Sony α7C (Hãy bật máy và cắm cáp USB)
         </div>
         <div class="field-row" style="gap:6px">
-          <button class="primary" id="btnInstallAutoBoot" style="flex:1.25;justify-content:center;font-size:12.5px" data-i18n="installAutoBootBtn">⚡ Kiểu 2: Cài Auto-Boot (Rút pin không mất)</button>
+          <button class="primary" id="btnInstallAutoBoot" style="flex:1.25;justify-content:center;font-size:12.5px" data-i18n="installAutoBootBtn">⚡ Cài Auto-Boot (Rút pin không mất)</button>
           <button id="btnRestoreStock" style="flex:0.95;justify-content:center;font-size:12.5px;color:#ff8a8a;border-color:rgba(255,90,90,0.4)" data-i18n="restoreStockBtn">🔄 Về zin 100%</button>
         </div>
         <div style="font-size:11px;color:var(--muted);line-height:1.4" data-i18n="modTip">
-          Cần driver <b>Zadig (libusb-win32)</b> + bật <b>Bluetooth = ON</b> trên máy ảnh. Cài xong Kiểu 2 có thể gỡ Zadig để cắm máy nhận ổ đĩa nạp màu LUT bình thường.
+          Hỗ trợ <b>FW 2.02</b> &amp; <b>FW 2.03</b> (Zadig <code>libusb-win32</code>). Bật <b>Bluetooth = ON</b> trên máy ảnh.
         </div>
         <div class="status-toast" id="statusToast"></div>
       </div>

@@ -4,10 +4,10 @@
 
 # Sony α7C (ILCE-7C FW 2.02) Open Plugin & A7C LUT Studio
 
-> [!CAUTION]
-> **⚠️ DO NOT UPDATE TO FIRMWARE 2.03 (`39119_08.2026013101`) / KHÔNG CẬP NHẬT LÊN FIRMWARE 2.03!**  
-> - **English:** Verified on real Sony α7C FW 2.03 hardware: Sony disabled standard USB Service Mode `FileControl` (`0xFF01`) and `Terminal` (`0x601:0x1f`) (both return error `128`). Standard installation via `A7C-LUT-Studio-Pro.exe` **only supports FW 2.02 (`39119_07.2025061901`)**, and Sony's official updater does not allow downgrading from 2.03 back to 2.02. **Stay on FW 2.02 if you want to use these plugins!**
-> - **Tiếng Việt:** Đã kiểm chứng thực tế trên máy Sony α7C FW 2.03: Sony đã khóa cổng `FileControl` (`0xFF01`) và `Terminal Shell` (`0x601:0x1f`) trong USB Service Mode (cả 2 đều trả mã lỗi `128`). App `A7C-LUT-Studio-Pro.exe` hiện **chỉ hỗ trợ FW 2.02 (`39119_07.2025061901`)** và Sony không cho hạ cấp từ 2.03 về 2.02. **Anh em đang ở FW 2.02 tuyệt đối khoan hãy cập nhật lên 2.03!**
+> [!NOTE]
+> **📌 Firmware Support Status (FW 2.02 Stable & FW 2.03 Beta):**  
+> - **FW 2.02 (`39119_07.2025061901`):** **Full 1-Click Support** via standard USB Service Mode (`Zadig libusb-win32`).
+> - **FW 2.03 (`39119_08.2026013101`) — Beta / Clean-Room Port:** Sony disabled standard `FileControl` (`0xFF01`) and `Terminal` (`0x601:0x1f`) on FW 2.03 (returning error `128`). This repository provides **clean-room C symbol ports** (`build_fw203.py`: `libObj.so` `.bss` `-0x8` offset adjustment) and a **Dependency-Injection manager (`fw203_manager.py` / `register_fw203_transport`)** — **no exploit payloads, proprietary Sony binaries, or third-party transport bypasses are distributed here.** Standard LUT management (`/ZVC/*.BIN`) works natively without drivers on **all** firmware versions (2.00, 2.02, 2.03).
 
 > **⚠️ Legal Disclaimer & Non-Affiliation Notice**  
 > This is an **independent, non-commercial, open-source educational and interoperability research project** created for personal experimentation and learning on user-owned hardware.  
@@ -179,9 +179,21 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
    - **Chuyển qua lại giữa Menu A7C II & Menu cũ:** Bấm nút **`Classic`** ở góc dưới bên trái menu dọc, hoặc vào Tab cuối **`★ Mods`** trong menu cũ để bật/tắt từng mod.
 
 #### 🔄 Cách đưa máy ảnh Về zin 100% (Gỡ sạch Auto-Boot)
-- **Cách nhanh bằng App (Khuyên dùng):** Cắm máy ảnh với driver Zadig (`libusb-win32`) → mở `A7C-LUT-Studio-Pro.exe` → bấm **`🔄 Về zin 100%`** → xác nhận → rút cáp & tháo pin 10 giây. Máy ảnh trở về 100% nguyên bản!
+- **Cách nhanh bằng App (Khuyên dùng):** Cắm máy ảnh với driver Zadig (`libusb-win32`) → mở app → bấm **`🔄 Về zin 100%`** → xác nhận → rút cáp & tháo pin 10 giây. Máy ảnh trở về 100% nguyên bản!
 - **Gỡ sạch driver Zadig trên PC (Khuyên dùng):** Mở **Device Manager → libusb-win32 USB Devices → chuột phải `ILCE-7C` → Uninstall device** (tick *Attempt to remove the driver*) để gỡ hẳn driver Zadig, trả cả máy ảnh lẫn máy tính về sạch sẽ nguyên bản 100%!
 - **Tắt tạm thời ngay trên máy ảnh (không cần PC):** Chỉ cần vào cài đặt máy ảnh tắt **`Bluetooth Function = OFF`** (hoặc bật **`Airplane Mode = ON`**) rồi tắt máy / tháo pin 10 giây — Auto-Boot sẽ không kích hoạt và máy ảnh khởi động **100% zin**. Khi nào muốn bật lại Mod chỉ cần mở **`Bluetooth = ON`**!
+
+---
+
+## 🛠️ Troubleshooting & Known Fixes / Xử lý lỗi thường gặp (EN & VI)
+
+| Symptom / Hiện tượng | Root Cause / Nguyên nhân | Fix / Cách khắc phục |
+| :--- | :--- | :--- |
+| **`Kernel load err` when tapping `Import` in LookPicker** | `zvc_fl4.ko` was not yet loaded (or `im.elf`/RTOS ISP was still warm-booted without a full battery pull). | Ensure `zvc_fl4` is included in `/setting/a7c_boot/sd/a7c_boot/`, then **unplug USB and pull the battery for 10s** (hard power cycle) so `a7c_bootd.elf` (`pin_to_cpu0`) loads `zvc_fl4.ko` cleanly on boot. |
+| **`'NoneType' object has no attribute 'sequence'`** | Stale USB Service Mode session or collision with background USB polling. | Unplug USB, **pull battery for 10s**, restart the desktop app (v1.2+ auto-pauses 2s USB polling during actions & disposes PyUSB handles). |
+| **SD `/ZVC/*.BIN` not appearing in `Scan`** | Filename longer than 8.3 (e.g. `18_pro_films.bin`). Sony `PrFILE` only lists strict 8.3 names. | Use A7C LUT Studio's 1-Click Save (auto-formats to `XXXXXXXX.BIN`, e.g. `FILMS18.BIN`). |
+| **`'charmap' codec can't encode characters`** | Windows `--windowed` Python default `cp1252` console encoding. | Run with UTF-8 mode (`--python-option utf8` / updated `desktop_app.py`). |
+| **App still shows `Stock Windows` driver** | Camera is using Windows Mass Storage driver (good for LUTs, not Service Mode). | Install `libusb-win32` via **Zadig** for `ILCE-7C` (`054C:0D29` & `054C:0336`) when installing/uninstalling mods; uninstall Zadig afterward for LUTs. |
 
 ---
 

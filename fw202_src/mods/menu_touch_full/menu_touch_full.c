@@ -58,8 +58,13 @@
 #define MT_WGT_IS_HIT        0x06313375u /* libObj + 0x00613375: Widget::isHit */
 #define MT_WGT_INH_MODE      0x0632cb0du /* libObj + 0x0062cb0d: widget inherited mode */
 #define MT_VIEW_GET_WGT      0x05e39719u /* libObj + 0x00139719: ViewBase::getWidget(unsigned) */
-#define MT_VIEW_MGR_SLOT     0x0718d354u /* libObj + 0x0148d354: pViewManager */
-#define MT_EVMGR_SLOT        0x0718d218u /* libObj + 0x0148d218: g_pEvtMgr (direct ptr) */
+#ifdef A7C_FW_203
+#define MT_VIEW_MGR_SLOT     0x0718d34cu /* libObj + 0x0148d34c: pViewManager (FW 2.03) */
+#define MT_EVMGR_SLOT        0x0718d210u /* libObj + 0x0148d210: g_pEvtMgr (FW 2.03) */
+#else
+#define MT_VIEW_MGR_SLOT     0x0718d354u /* libObj + 0x0148d354: pViewManager (FW 2.02) */
+#define MT_EVMGR_SLOT        0x0718d218u /* libObj + 0x0148d218: g_pEvtMgr (FW 2.02) */
+#endif
 #define MT_OP_NEW            0x05e08c41u /* libObj + 0x00108c41: _Znwj@plt (Thumb veneer) */
 #define MT_EV_CTOR           0x065a02e9u /* libObj + 0x008a02e9: Event::Event */
 #define MT_EVMGR_PUSH        0x065a1895u /* libObj + 0x008a1895: EventManager::push */

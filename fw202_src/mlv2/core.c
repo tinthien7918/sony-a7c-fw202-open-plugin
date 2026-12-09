@@ -807,7 +807,11 @@ static const char *state_text_top(const Mod *m) {
 #define REF_EV_CTOR      (REF_LIBOBJ_BASE + 0x00840f7du)
 #define REF_EVMGR_PUSH   (REF_LIBOBJ_BASE + 0x00842529u)
 #elif defined(MLV2_TARGET_A7C)
+#ifdef A7C_FW_203
+#define REF_EVMGR_DIRECT (REF_LIBOBJ_BASE + 0x148d210u)
+#else
 #define REF_EVMGR_DIRECT (REF_LIBOBJ_BASE + 0x148d218u)
+#endif
 #define REF_OP_NEW       (REF_LIBOBJ_BASE + 0x00108c41u)
 #define REF_EV_CTOR      (REF_LIBOBJ_BASE + 0x008a02e9u)
 #define REF_EVMGR_PUSH   (REF_LIBOBJ_BASE + 0x008a1895u)

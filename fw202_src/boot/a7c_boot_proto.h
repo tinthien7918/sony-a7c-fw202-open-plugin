@@ -6,7 +6,11 @@
 
 #include <stdint.h>
 
+#ifdef A7C_FW_203
+#define A7C_FW_VERSION         "39119_08.2026013101"
+#else
 #define A7C_FW_VERSION         "39119_07.2025061901"
+#endif
 #define A7C_FW_VERSION_LEN     19u
 
 #define A7C_TARGET_IM          "/usr/bin/im.elf"

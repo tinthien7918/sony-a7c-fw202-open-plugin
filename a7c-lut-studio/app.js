@@ -22,10 +22,9 @@ const I18N = {
     secLut: "🎨 1. Nạp màu LUT (Không cần Driver)",
     secMod: "🛠️ 2. Cài đặt phần mềm Mod (Riêng biệt — dùng Zadig USB)",
     saveSdBtn: "🎨 1-Click Nạp màu vào Thẻ SD / Máy ảnh",
-    pushUsbBtn: "🧪 Kiểu 1: Chạy thử trên RAM (Rút pin về zin)",
-    installAutoBootBtn: "⚡ Kiểu 2: Cài Auto-Boot (Rút pin không mất)",
+    installAutoBootBtn: "⚡ Cài Auto-Boot (Rút pin không mất)",
     restoreStockBtn: "🔄 Về zin 100%",
-    modTip: 'Cần driver <b>Zadig (libusb-win32)</b> + bật <b>Bluetooth = ON</b> trên máy ảnh. Cài xong Kiểu 2 có thể gỡ Zadig để cắm máy nhận ổ đĩa nạp màu LUT bình thường.',
+    modTip: 'Hỗ trợ <b>FW 2.02</b> &amp; <b>FW 2.03</b> (Zadig <code>libusb-win32</code>). Bật <b>Bluetooth = ON</b> trên máy ảnh.',
     sdTip: 'Cắm dây USB vào máy ảnh A7C (driver mặc định) hoặc cắm thẻ SD → bấm nút Xanh → trên máy ảnh mở <b>Look Picker → Import → Scan → Load</b>.',
     uploadPhoto: "📷 Chọn ảnh của bạn",
     origBadge: "Gốc (Stock)",
@@ -48,10 +47,9 @@ const I18N = {
     secLut: "🎨 1. Load LUT Colors (No Driver Needed)",
     secMod: "🛠️ 2. Install Camera Mod Firmware (Separate — Zadig USB)",
     saveSdBtn: "🎨 1-Click Save Colors to SD / Camera",
-    pushUsbBtn: "🧪 Type 1: Pure-RAM Test (Pull battery to reset)",
-    installAutoBootBtn: "⚡ Type 2: Install Auto-Boot (Survives battery pull)",
+    installAutoBootBtn: "⚡ Install Auto-Boot (Survives battery pull)",
     restoreStockBtn: "🔄 Restore 100% Stock",
-    modTip: 'Requires <b>Zadig (libusb-win32)</b> + <b>Bluetooth = ON</b> on camera. After Type 2 install, you can uninstall Zadig so Windows mounts the camera as a normal USB drive for LUTs.',
+    modTip: 'Supports <b>FW 2.02</b> &amp; <b>FW 2.03</b> (Zadig <code>libusb-win32</code>). Enable <b>Bluetooth = ON</b> on camera.',
     sdTip: 'Plug USB into A7C (standard Mass Storage) or insert SD card → click Green button → on camera open <b>Look Picker → Import → Scan → Load</b>.',
     uploadPhoto: "📷 Upload Photo",
     origBadge: "Original (Stock)",
@@ -575,6 +573,112 @@ async function refreshSdPacks() {
 
 $("btnRefreshSdPacks")?.addEventListener("click", refreshSdPacks);
 
+function getSelectedFw() {
+  return $("fwTargetSelect")?.value || "2.02";
+}
+
+function updateModDriverBox(res) {
+  const mbox = $("modDriverStatusBox");
+  if (!mbox) return;
+  const fw = getSelectedFw();
+  const ver = res.libusb0_ver ? `v${res.libusb0_ver}` : "";
+  if (fw === "2.03") {
+    const trState = res.fw203_registered
+      ? (lang === "en" ? `<span style="color:var(--emerald)">✅ FW 2.03 CameraTransport registered</span>` : `<span style="color:var(--emerald)">✅ Đã gắn CameraTransport FW 2.03</span>`)
+      : (lang === "en" ? `<span style="color:var(--accent)">⚠️ FW 2.03 mode: call <code>register_fw203_transport()</code> to attach your transport</span>` : `<span style="color:var(--accent)">⚠️ Chế độ FW 2.03: cần đăng ký <code>register_fw203_transport()</code> từ bên ngoài</span>`);
+    const payState = res.fw203_payloads_ready
+      ? (lang === "en" ? "build_fw203 ready ✓" : "build_fw203 sẵn sàng ✓")
+      : (lang === "en" ? "build_fw203 missing" : "thiếu build_fw203/");
+    mbox.innerHTML = `${trState} · <code>${payState}</code>`;
+    return;
+  }
+  if (res.zadig_ready) {
+    const tag = res.is_zadig_28
+      ? `<b>Zadig 2.8 (${ver} — Chuẩn ✓)</b>`
+      : ver
+        ? `<b>libusb-win32 ${ver}</b> <span style="color:var(--accent)">(Khuyên dùng Zadig 2.8 nếu gặp lỗi)</span>`
+        : `<b>Zadig libusb-win32</b>`;
+    mbox.innerHTML = `<span style="color:var(--emerald)">✅ Đã nhận <b>${res.cam_detail}</b> · ${tag} — Sẵn sàng bấm Mod / Về zin!</span>`;
+  } else if (res.driver_mode === "stock") {
+    mbox.innerHTML = `<span style="color:var(--accent)">⚠️ Máy ảnh đang chạy <b>driver gốc Windows</b> (chỉ nạp được màu LUT). Hãy bấm <b>🔧 Mở Zadig 2.8</b> cài <code>libusb-win32</code> rồi bấm <b>Quét thiết bị</b> trước khi cài Mod / Về zin!</span>`;
+  } else {
+    mbox.innerHTML = `<span>⚪ Chưa thấy Sony A7C (<code>054C:0D29</code> / <code>054C:0336</code>) với driver <b>Zadig 2.8 (libusb-win32)</b>.${ver ? ` (Đã có libusb0 ${ver})` : ""}</span>`;
+  }
+}
+
+let usbPollBusy = false;
+let usbActionActive = false;
+
+async function pollCameraUsb() {
+  const box = $("camUsbLiveBox");
+  if (!box || usbPollBusy || usbActionActive || !window.pywebview?.api?.check_camera_usb) return;
+  usbPollBusy = true;
+  try {
+    const res = await window.pywebview.api.check_camera_usb();
+    const fw = getSelectedFw();
+    if (res && res.connected) {
+      if (res.mode === "stock_msc") {
+        box.innerHTML = lang === "en"
+          ? `<span style="color:var(--accent)">🟡 Connected Sony α7C · Driver: <b>Stock Windows Mass Storage</b> (${res.drive}) · Ready for LUTs (install Zadig for Mod / Restore)</span>`
+          : `<span style="color:var(--accent)">🟡 Đã nhận Sony α7C · Driver: <b>Windows gốc (Mass Storage)</b> (${res.drive}) · Nạp LUT OK (cần Zadig để cài Mod / Về zin)</span>`;
+      } else {
+        const modeLbl = res.mode === "service" ? "Service Mode" : "Mass Storage";
+        const fwNote = fw === "2.03"
+          ? (res.fw203_ready
+            ? (lang === "en" ? " · Target: <b>FW 2.03 Ready ✓</b>" : " · Đang chọn: <b>FW 2.03 Sẵn sàng ✓</b>")
+            : (lang === "en" ? " · <span style=\"color:var(--accent)\">FW 2.03 transport not registered</span>" : " · <span style=\"color:var(--accent)\">Chưa gắn transport FW 2.03</span>"))
+          : (lang === "en" ? " · Target: <b>FW 2.02 Ready ✓</b>" : " · Đang chọn: <b>FW 2.02 Sẵn sàng ✓</b>");
+        box.innerHTML = lang === "en"
+          ? `<span style="color:var(--emerald)">🟢 Connected Sony α7C · Driver: <b>${res.driver}</b> (<code>${res.pid}</code> · ${modeLbl})${fwNote}</span>`
+          : `<span style="color:var(--emerald)">🟢 Đã nhận Sony α7C · Driver: <b>${res.driver}</b> (<code>${res.pid}</code> · ${modeLbl})${fwNote}</span>`;
+      }
+    } else {
+      box.innerHTML = lang === "en"
+        ? `<span>⚪ Sony α7C not detected (Power on camera &amp; connect USB cable)</span>`
+        : `<span>⚪ Chưa thấy máy ảnh Sony α7C (Hãy bật máy và cắm cáp USB)</span>`;
+    }
+  } catch (_) {
+    // ignore transient poll errors
+  } finally {
+    usbPollBusy = false;
+  }
+}
+
+$("fwTargetSelect")?.addEventListener("change", () => {
+  runScanDevices();
+  pollCameraUsb();
+});
+
+async function ensureZadigDriverReady(actionLabel) {
+  if (!window.pywebview?.api?.scan_devices) return true;
+  const res = await window.pywebview.api.scan_devices();
+  updateModDriverBox(res);
+  if (res.zadig_ready) return true;
+
+  if (res.driver_mode === "stock") {
+    alert(
+      `⚠️ KHÔNG THỂ CHẠY "${actionLabel}" KHI ĐANG DÙNG DRIVER GỐC WINDOWS!\n\n` +
+      `Máy ảnh Sony A7C hiện đang nhận ổ đĩa bằng driver gốc (chỉ dùng để nạp màu LUT).\n\n` +
+      `Cách chuyển sang driver Zadig:\n` +
+      `1. Mở Zadig → Options → List All Devices → chọn "ILCE-7C" (054C:0D29)\n` +
+      `2. Chọn driver "libusb-win32" → bấm Replace Driver\n` +
+      `3. Quay lại app bấm "🔍 Quét thiết bị" rồi bấm "${actionLabel}"!`
+    );
+  } else {
+    alert(
+      `⚠️ CHƯA NHẬN ĐƯỢC MÁY ẢNH SONY A7C QUA DRIVER ZADIG!\n\n` +
+      `Trạng thái hiện tại: ${res.cam_detail || "Chưa thấy thiết bị 054C"}\n\n` +
+      `Kiểm tra lại:\n` +
+      `• Bật nguồn máy ảnh, USB Connection = Mass Storage, Bluetooth = ON\n` +
+      `• Cắm thẳng cáp USB-C vào PC (không qua hub)\n` +
+      `• Mở Zadig → cài driver "libusb-win32" cho ILCE-7C (054C:0D29 và 054C:0336)\n` +
+      `• Sau đó bấm "🔍 Quét thiết bị" rồi thử lại!`
+    );
+  }
+  setToast(`⚠️ Cần cài driver Zadig (libusb-win32) trước khi chạy ${actionLabel}!`, true);
+  return false;
+}
+
 async function runScanDevices() {
   const box = $("deviceStatusBox");
   if (!window.pywebview?.api?.scan_devices) {
@@ -584,7 +688,8 @@ async function runScanDevices() {
   box.innerHTML = "⏳ Đang quét thẻ SD và cổng USB Sony A7C...";
   try {
     const res = await window.pywebview.api.scan_devices();
-    const camOk = res.cam_status === "msc" || res.cam_status === "service";
+    updateModDriverBox(res);
+    const camOk = res.zadig_ready;
     const sdLine = res.sd_drives && res.sd_drives.length > 0
       ? `<span style="color:var(--emerald)">✅ Đã nhận Máy ảnh A7C / Thẻ SD: <b>${res.sd_drives.join(", ")}</b> — Bấm nút Xanh để nạp 1-Click!</span>`
       : camOk
@@ -598,6 +703,17 @@ async function runScanDevices() {
 }
 
 $("btnScanDev").addEventListener("click", runScanDevices);
+$("btnOpenZadig")?.addEventListener("click", async () => {
+  if (!window.pywebview?.api?.open_zadig) return;
+  const r = await window.pywebview.api.open_zadig();
+  if (r && r.launched) {
+    setToast(`🔧 Đã mở ${r.launched} — chọn Options → List All Devices → ILCE-7C → libusb-win32 → Replace Driver!`);
+  } else if (r && r.opened_url) {
+    setToast("🌐 Đã mở trang tải Zadig 2.8 chính thức (đặt file zadig-2.8.exe cạnh app để mở nhanh 1-click)!");
+  } else if (r && r.error) {
+    setToast(r.error, true);
+  }
+});
 
 $("btnSaveSD").addEventListener("click", async () => {
   try {
@@ -621,55 +737,37 @@ $("btnSaveSD").addEventListener("click", async () => {
   }
 });
 
-$("btnPushUsb").addEventListener("click", async () => {
-  const btn = $("btnPushUsb");
-  try {
-    if (!window.pywebview?.api?.push_to_camera_usb) {
-      setToast("Chức năng nạp USB hoạt động trong bản app .exe!", true);
-      return;
-    }
-    const bytes = packBundle(looks);
-    let fname = ($("bundleName").value || "my_films.bin").trim();
-    if (!fname.toLowerCase().endsWith(".bin")) fname += ".bin";
-    btn.disabled = true;
-    setToast("⏳ Đang kết nối Sony A7C qua USB (giữ nguyên cáp, mất 5–60s)...");
-    const res = await window.pywebview.api.push_to_camera_usb(fname, bytesToBase64(bytes));
-    if (res && res.ok) {
-      setToast(`✅ Nạp thành công ${res.pack} (${looks.length} màu)! Rút cáp → Look Picker → Import → Scan → Load!`);
-    } else {
-      setToast(res?.error || "Nạp USB thất bại", true);
-    }
-  } catch (err) {
-    setToast(err.message, true);
-  } finally {
-    btn.disabled = false;
-  }
-});
-
 $("btnInstallAutoBoot")?.addEventListener("click", async () => {
   const btn = $("btnInstallAutoBoot");
+  const fw = getSelectedFw();
   try {
-    if (!window.pywebview?.api?.install_auto_boot) {
-      setToast("Chức năng cài Auto-Boot hoạt động trong bản app .exe!", true);
+    if (fw === "2.02") {
+      if (!window.pywebview?.api?.install_auto_boot) {
+        setToast("Chức năng cài Auto-Boot hoạt động trong bản app .exe!", true);
+        return;
+      }
+      if (!(await ensureZadigDriverReady("Kiểu 2: Cài Auto-Boot"))) return;
+    } else if (!window.pywebview?.api?.fw203_install_autoboot) {
+      setToast("Chức năng cài Auto-Boot FW 2.03 hoạt động trong bản app .exe!", true);
       return;
     }
     const ok = confirm(
-      "⚡ CÀI ĐẶT KIỂU 2: AUTO-BOOT (Rút pin / tắt máy không mất Mod)\n\n" +
-      "Kiểm tra nhanh trước khi bấm OK:\n" +
-      "• Máy ảnh Sony α7C đúng Firmware Ver. 2.02\n" +
-      "• Pin > 50%, đã bật Bluetooth = ON & tắt Airplane Mode\n" +
-      "• Đã cài driver Zadig (libusb-win32) cho máy ảnh\n" +
-      "• KHÔNG rút cáp USB trong 5–10 giây khi đang cài\n\n" +
-      "An toàn: App sẽ tự động sao lưu vào Documents\\A7C-LUT-Studio-Backup trước khi ghi, có chống boot-loop tự động và có thể bấm 'Về zin 100%' bất cứ lúc nào.\n\n" +
-      "Bạn muốn tiếp tục cài Auto-Boot?"
+      lang === "en"
+        ? `⚡ TYPE 2: INSTALL AUTO-BOOT (Sony α7C FW ${fw})\n\n• Battery > 50%, Bluetooth = ON, Airplane Mode = OFF\n• Do NOT unplug USB for 5–10s\n• Automatic backup saved to Documents\\A7C-LUT-Studio-Backup\n\nContinue?`
+        : `⚡ CÀI ĐẶT KIỂU 2: AUTO-BOOT (Sony α7C FW ${fw} — Rút pin không mất Mod)\n\n• Pin > 50%, đã bật Bluetooth = ON & tắt Airplane Mode\n• KHÔNG rút cáp USB trong 5–10 giây khi đang cài\n• App tự động sao lưu vào Documents\\A7C-LUT-Studio-Backup trước khi ghi\n\nBạn muốn tiếp tục cài Auto-Boot?`
     );
     if (!ok) return;
     btn.disabled = true;
-    setToast("⏳ Đang sao lưu & cài đặt Auto-Boot lên Sony A7C FW 2.02 (KHÔNG rút cáp)...");
-    const res = await window.pywebview.api.install_auto_boot();
+    usbActionActive = true;
+    setToast(lang === "en" ? `⏳ Backing up & installing FW ${fw} Auto-Boot (DO NOT unplug)...` : `⏳ Đang sao lưu & cài đặt Auto-Boot FW ${fw} (KHÔNG rút cáp)...`);
+    const res = fw === "2.03"
+      ? await window.pywebview.api.fw203_install_autoboot()
+      : await window.pywebview.api.install_auto_boot();
     if (res && res.ok) {
       setToast(
-        `✅ CÀI AUTO-BOOT THÀNH CÔNG! Đã sao lưu tại ${res.backup_dir}. Hãy rút cáp USB → tắt máy → tháo pin 10 giây → lắp pin bật lại (đợi 4–5 giây Mod sẽ tự nạp)!`
+        lang === "en"
+          ? `✅ FW ${fw} AUTO-BOOT INSTALLED! Backup: ${res.backup_dir}. Unplug USB → power off → pull battery 10s → power on!`
+          : `✅ CÀI AUTO-BOOT FW ${fw} THÀNH CÔNG! Đã sao lưu tại ${res.backup_dir}. Hãy rút cáp → tắt máy → tháo pin 10 giây → lắp pin bật lại!`
       );
     } else {
       setToast(res?.error || "Cài Auto-Boot thất bại", true);
@@ -677,35 +775,50 @@ $("btnInstallAutoBoot")?.addEventListener("click", async () => {
   } catch (err) {
     setToast(err.message, true);
   } finally {
+    usbActionActive = false;
     btn.disabled = false;
   }
 });
 
 $("btnRestoreStock")?.addEventListener("click", async () => {
   const btn = $("btnRestoreStock");
+  const fw = getSelectedFw();
   try {
-    if (!window.pywebview?.api?.uninstall_auto_boot) {
-      setToast("Chức năng Về zin 100% hoạt động trong bản app .exe!", true);
+    if (fw === "2.02") {
+      if (!window.pywebview?.api?.uninstall_auto_boot) {
+        setToast("Chức năng Về zin 100% hoạt động trong bản app .exe!", true);
+        return;
+      }
+      if (!(await ensureZadigDriverReady("Về zin 100%"))) return;
+    } else if (!window.pywebview?.api?.fw203_uninstall_autoboot) {
+      setToast("Chức năng Về zin FW 2.03 hoạt động trong bản app .exe!", true);
       return;
     }
     const ok = confirm(
-      "🔄 VỀ ZIN 100% (Gỡ sạch Auto-Boot & trả máy về nguyên bản)\n\n" +
-      "App sẽ xóa hoàn toàn /etc/ld.so.preload và /setting/a7c_boot trên máy ảnh Sony α7C FW 2.02.\n" +
-      "(Lưu ý: Cần máy ảnh đang cắm cáp với driver Zadig libusb-win32).\n\n" +
-      "Bạn chắc chắn muốn gỡ Mod và đưa máy ảnh về zin 100%?"
+      lang === "en"
+        ? `🔄 RESTORE 100% STOCK (Sony α7C FW ${fw})\n\nRemoves /etc/ld.so.preload and /setting/a7c_boot completely.\nContinue?`
+        : `🔄 VỀ ZIN 100% (Sony α7C FW ${fw})\n\nApp sẽ xóa hoàn toàn /etc/ld.so.preload và /setting/a7c_boot trên máy ảnh.\n\nBạn chắc chắn muốn gỡ Mod và đưa máy về zin 100%?`
     );
     if (!ok) return;
     btn.disabled = true;
-    setToast("⏳ Đang gỡ sạch Auto-Boot và đưa máy ảnh về zin...");
-    const res = await window.pywebview.api.uninstall_auto_boot();
+    usbActionActive = true;
+    setToast(lang === "en" ? `⏳ Restoring FW ${fw} camera to 100% stock...` : `⏳ Đang gỡ sạch Auto-Boot FW ${fw} và đưa máy ảnh về zin...`);
+    const res = fw === "2.03"
+      ? await window.pywebview.api.fw203_uninstall_autoboot()
+      : await window.pywebview.api.uninstall_auto_boot();
     if (res && res.ok) {
-      setToast("✅ ĐÃ VỀ ZIN 100%! Hãy rút cáp USB → tắt máy → tháo pin 10 giây → lắp lại là máy ảnh nguyên bản như lúc mới mua!");
+      setToast(
+        lang === "en"
+          ? `✅ FW ${fw} RESTORED TO 100% STOCK! Unplug USB → power off → pull battery 10s.`
+          : `✅ ĐÃ VỀ ZIN 100% (FW ${fw})! Hãy rút cáp USB → tắt máy → tháo pin 10 giây → lắp lại là nguyên bản!`
+      );
     } else {
       setToast(res?.error || "Gỡ Auto-Boot thất bại", true);
     }
   } catch (err) {
     setToast(err.message, true);
   } finally {
+    usbActionActive = false;
     btn.disabled = false;
   }
 });
@@ -756,5 +869,12 @@ renderList();
 renderPreview();
 renderInspector();
 setToast("Sẵn sàng 18 màu phim (Fuji, Canon, Ricoh, Kodak, Leica, ARRI)! Cắm máy ảnh / thẻ SD rồi bấm nút Xanh để nạp.");
-window.addEventListener("pywebviewready", () => { runScanDevices(); });
-setTimeout(() => { if (window.pywebview?.api?.scan_devices) runScanDevices(); }, 600);
+window.addEventListener("pywebviewready", () => {
+  runScanDevices();
+  pollCameraUsb();
+});
+setTimeout(() => {
+  if (window.pywebview?.api?.scan_devices) runScanDevices();
+  if (window.pywebview?.api?.check_camera_usb) pollCameraUsb();
+}, 600);
+setInterval(pollCameraUsb, 2000);

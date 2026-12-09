@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Native Windows desktop app for A7C LUT Studio with 1-Click SD Copy & 1-Click Sony A7C FW 2.02 USB Push."""
+"""Native Windows desktop app for A7C LUT Studio with 1-Click SD Copy & Sony A7C USB Support."""
 from __future__ import annotations
 
 import base64
+import builtins as _builtins
 import ctypes.util
 import functools
 import http.server
+import io
 import os
 import re
 import string
@@ -15,18 +17,65 @@ import threading
 import time
 import types
 import warnings
+from contextlib import AbstractContextManager
 from pathlib import Path
+from typing import Any, Callable, Optional
+
+# Ensure UTF-8 stdout/stderr & safe print on Windows (prevents 'charmap' codec UnicodeEncodeError)
+os.environ.setdefault("PYTHONUTF8", "1")
+os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+for _stream_name in ("stdout", "stderr"):
+    _stream = getattr(sys, _stream_name, None)
+    if _stream is None:
+        setattr(sys, _stream_name, io.TextIOWrapper(open(os.devnull, "wb"), encoding="utf-8", errors="replace"))
+    elif hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+_orig_print = _builtins.print
+
+
+def _safe_print(*args, **kwargs):
+    try:
+        _orig_print(*args, **kwargs)
+    except Exception:
+        try:
+            clean = [str(a).encode("ascii", "replace").decode("ascii") for a in args]
+            _orig_print(*clean, **kwargs)
+        except Exception:
+            pass
+
+
+_builtins.print = _safe_print
 
 import webview
 
+from fw203_manager import EXPECTED_FW203_VER, FW203Deployer
+
 _WINDOW = None
+_FW203_TRANSPORT_FACTORY: Optional[Callable[[], Any]] = None
 
 EXPECTED_VER = b"39119_07.2025061901"
+EXPECTED_VER_203 = EXPECTED_FW203_VER.encode("ascii")
+SUPPORTED_VERS = (EXPECTED_VER, EXPECTED_VER_203)
 EXPECTED_KERNEL = "3.0.27_nl-rt106"
 FILE_CONTROL = 0xFF01
 FILE_CONTROL_WRITE = 1
 FILE_CONTROL_READ = 2
 TERMINAL_OUTPUT_LIMIT = 512 * 1024
+
+
+def register_fw203_transport(factory_fn: Callable[[], Any]) -> None:
+    """Register an external CameraTransport factory for Sony ILCE-7C FW 2.03 (Dependency Injection).
+
+    `factory_fn()` may return either a `CameraTransport` instance directly or a
+    context manager yielding a `CameraTransport`.
+    """
+    global _FW203_TRANSPORT_FACTORY
+    _FW203_TRANSPORT_FACTORY = factory_fn
+
 
 
 def get_base_dir() -> Path:
@@ -45,6 +94,14 @@ def get_payload_dir() -> Path:
     if (base / "a7c_payloads").is_dir():
         return base / "a7c_payloads"
     return base.parent / "fw202_build"
+
+
+def get_fw203_build_dir() -> Path:
+    base = get_base_dir()
+    for cand in (base / "a7c_payloads_fw203", base / "build_fw203", base.parent / "build_fw203"):
+        if cand.is_dir():
+            return cand
+    return base.parent / "build_fw203"
 
 
 def get_vendor_usb_dir() -> Path:
@@ -98,11 +155,64 @@ def _configure_libusb0() -> None:
         ctypes.util.find_library = _find
 
 
+def _get_libusb0_version() -> str:
+    """Read Windows file version string (e.g. '1.2.6.0' for Zadig 2.8) of libusb0.dll."""
+    if os.name != "nt":
+        return ""
+    dll_path = next(
+        (
+            c
+            for c in (
+                os.environ.get("LIBUSB0_PATH", ""),
+                r"C:\Windows\System32\libusb0.dll",
+                r"C:\Windows\SysWOW64\libusb0.dll",
+            )
+            if c and Path(c).is_file()
+        ),
+        None,
+    )
+    if not dll_path:
+        return ""
+    try:
+        import ctypes.wintypes as wt
+
+        ver = ctypes.windll.version
+        size = ver.GetFileVersionInfoSizeW(dll_path, None)
+        if not size:
+            return "installed"
+        buf = ctypes.create_string_buffer(size)
+        if not ver.GetFileVersionInfoW(dll_path, 0, size, buf):
+            return "installed"
+        lptr = ctypes.c_void_p()
+        ulen = wt.UINT()
+        if not ver.VerQueryValueW(buf, "\\", ctypes.byref(lptr), ctypes.byref(ulen)):
+            return "installed"
+
+        class VS_FIXEDFILEINFO(ctypes.Structure):
+            _fields_ = [
+                ("dwSignature", wt.DWORD),
+                ("dwStrucVersion", wt.DWORD),
+                ("dwFileVersionMS", wt.DWORD),
+                ("dwFileVersionLS", wt.DWORD),
+            ]
+
+        info = ctypes.cast(lptr, ctypes.POINTER(VS_FIXEDFILEINFO)).contents
+        ms, ls = info.dwFileVersionMS, info.dwFileVersionLS
+        return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"
+    except Exception:
+        return "installed"
+
+
 def _read_fc(camera, path: str) -> bytes:
     name = path.encode("ascii")
     name += b"\x00" * (4 - len(name) % 4)
     payload = struct.pack("<HH", FILE_CONTROL_READ, len(name)) + name
     resp, data = camera.dev.sendSenserPacket(FILE_CONTROL, payload, None)
+    if resp == 128:
+        raise RuntimeError(
+            "FileControl bị từ chối (mã lỗi 128)! Máy ảnh có thể đang ở Firmware 2.03 "
+            "(Sony đã khóa FileControl/Terminal trên FW 2.03). App này chỉ hỗ trợ Sony α7C FW 2.02."
+        )
     if resp not in (0, 1) or data is None:
         raise RuntimeError(f"FileControl READ failed for {path}: resp={resp!r}")
     return bytes(data)
@@ -213,12 +323,15 @@ def _detect_sd_drives() -> list[dict]:
 
 class DesktopApi:
     def scan_devices(self) -> dict:
-        """Fast read-only scan for Sony SD cards / removable drives and Sony A7C USB (054C:0D29 / 054C:0336)."""
+        """Fast read-only scan for Sony SD cards / removable drives and Sony A7C USB (Zadig 2.8 libusb-win32)."""
         detected = _detect_sd_drives()
         sd_drives = [d["label"] for d in detected]
+        has_cam_sd = any(d["is_camera"] for d in detected)
 
+        libusb0_ver = _get_libusb0_version()
         cam_status = "not_found"
-        cam_detail = "Chưa thấy máy ảnh (054C)"
+        cam_detail = "Chưa thấy máy ảnh (054C) qua driver Zadig"
+        pids: list[str] = []
         try:
             _configure_libusb0()
             import usb.core
@@ -227,10 +340,17 @@ class DesktopApi:
             be = libusb0.get_backend()
             if be is None:
                 cam_status = "no_driver"
-                cam_detail = "Chưa có libusb0.dll (cần cài Zadig libusb-win32)"
+                cam_detail = "Chưa có libusb0.dll (cần cài Zadig 2.8 libusb-win32)"
             else:
+                import usb.util
+
                 devs = list(usb.core.find(find_all=True, idVendor=0x054C, backend=be) or [])
                 pids = [f"{d.idProduct:04X}" for d in devs]
+                for d in devs:
+                    try:
+                        usb.util.dispose_resources(d)
+                    except Exception:
+                        pass
                 if "0336" in pids:
                     cam_status = "service"
                     cam_detail = "Sony A7C — Service Mode (054C:0336)"
@@ -244,12 +364,113 @@ class DesktopApi:
             cam_status = "error"
             cam_detail = str(exc)
 
+        zadig_ready = cam_status in ("msc", "service")
+        is_zadig_28 = libusb0_ver.startswith(("1.2.6", "1.2.7"))
+        if zadig_ready:
+            driver_mode = "zadig"
+        elif has_cam_sd:
+            driver_mode = "stock"
+        else:
+            driver_mode = "none"
+
+        fw203_dir = get_fw203_build_dir()
         return {
             "ok": True,
             "sd_drives": sd_drives,
+            "has_cam_sd": has_cam_sd,
             "cam_status": cam_status,
             "cam_detail": cam_detail,
+            "pids": pids,
+            "zadig_ready": zadig_ready,
+            "driver_mode": driver_mode,
+            "libusb0_ver": libusb0_ver,
+            "is_zadig_28": is_zadig_28,
+            "fw203_registered": _FW203_TRANSPORT_FACTORY is not None,
+            "fw203_payloads_ready": (fw203_dir / "core.bin").is_file(),
+            "supported_fws": ["2.02 (39119_07.2025061901)", "2.03 (39119_08.2026013101)"],
         }
+
+    def check_camera_usb(self) -> dict:
+        """Lightweight 2s real-time USB presence & driver check for Sony ILCE-7C (Zadig libusb-win32 or Stock Windows MSC)."""
+        connected = False
+        pid_str = ""
+        mode = "none"
+        driver_name = "none"
+        drive_label = ""
+        libusb0_ver = _get_libusb0_version()
+
+        try:
+            _configure_libusb0()
+            import usb.core
+            import usb.backend.libusb0 as libusb0
+
+            be = libusb0.get_backend()
+            if be is not None:
+                import usb.util
+
+                devs = list(usb.core.find(find_all=True, idVendor=0x054C, backend=be) or [])
+                pids = [f"0x{d.idProduct:04X}" for d in devs]
+                for d in devs:
+                    try:
+                        usb.util.dispose_resources(d)
+                    except Exception:
+                        pass
+                if "0x0336" in pids:
+                    connected = True
+                    pid_str = "0x0336"
+                    mode = "service"
+                    driver_name = f"Zadig libusb-win32{f' v{libusb0_ver}' if libusb0_ver else ''}"
+                elif "0x0D29" in pids:
+                    connected = True
+                    pid_str = "0x0D29"
+                    mode = "msc"
+                    driver_name = f"Zadig libusb-win32{f' v{libusb0_ver}' if libusb0_ver else ''}"
+        except Exception:
+            pass
+
+        if not connected:
+            detected_sd = _detect_sd_drives()
+            cam_sd = next((d for d in detected_sd if d["is_camera"]), None)
+            if cam_sd is not None:
+                connected = True
+                mode = "stock_msc"
+                driver_name = "Windows gốc (Mass Storage)"
+                drive_label = cam_sd["label"]
+
+        fw203_ready = (
+            _FW203_TRANSPORT_FACTORY is not None
+            and (get_fw203_build_dir() / "core.bin").is_file()
+        )
+        return {
+            "ok": True,
+            "connected": connected,
+            "pid": pid_str,
+            "mode": mode,
+            "driver": driver_name,
+            "drive": drive_label,
+            "fw203_ready": fw203_ready,
+        }
+
+    def open_zadig(self) -> dict:
+        """Open local zadig-2.8.exe if present next to app/Downloads, else open official Zadig 2.8 download page."""
+        import webbrowser
+
+        exe_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+        candidates = [
+            exe_dir / "zadig-2.8.exe",
+            exe_dir / "zadig.exe",
+            Path.home() / "Downloads" / "zadig-2.8.exe",
+            Path.home() / "Desktop" / "zadig-2.8.exe",
+        ]
+        for c in candidates:
+            if c.is_file():
+                try:
+                    os.startfile(str(c))
+                    return {"ok": True, "launched": str(c)}
+                except Exception as exc:
+                    return {"ok": False, "error": str(exc)}
+        webbrowser.open("https://github.com/pbatard/libwdi/releases/tag/v1.5.0")
+        return {"ok": True, "opened_url": "https://github.com/pbatard/libwdi/releases/tag/v1.5.0"}
 
     def save_bin(self, suggested_name: str, b64_data: str) -> dict:
         if not _WINDOW:
@@ -636,6 +857,51 @@ class DesktopApi:
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
+    def _run_with_fw203(self, action: Callable[[FW203Deployer], dict]) -> dict:
+        """Invoke `action(FW203Deployer)` using the externally registered CameraTransport factory."""
+        if _FW203_TRANSPORT_FACTORY is None:
+            return {
+                "ok": False,
+                "error": (
+                    "Chưa đăng ký FW 2.03 transport! Hãy gọi register_fw203_transport(factory_fn) "
+                    "trước khi chạy chế độ FW 2.03 (No FW 2.03 CameraTransport registered)."
+                ),
+            }
+        build_dir = get_fw203_build_dir()
+        if not (build_dir / "core.bin").is_file():
+            return {
+                "ok": False,
+                "error": f"Không tìm thấy thư mục build_fw203/ tại {build_dir}.",
+            }
+        try:
+            obj = _FW203_TRANSPORT_FACTORY()
+            if isinstance(obj, AbstractContextManager) or (hasattr(obj, "__enter__") and hasattr(obj, "__exit__")):
+                with obj as transport:
+                    return action(FW203Deployer(transport, build_dir))
+            try:
+                return action(FW203Deployer(obj, build_dir))
+            finally:
+                if hasattr(obj, "close") and callable(obj.close):
+                    try:
+                        obj.close()
+                    except Exception:
+                        pass
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def fw203_ram_preview(self, suggested_name: str = "FILMS18.BIN", b64_data: str = "") -> dict:
+        """FW 2.03 Pure-RAM deploy via injected CameraTransport + FW203Deployer."""
+        raw_bin = base64.b64decode(b64_data) if b64_data else None
+        return self._run_with_fw203(lambda dep: dep.run_ram_preview(suggested_name, raw_bin))
+
+    def fw203_install_autoboot(self) -> dict:
+        """FW 2.03 Stage 2.3 Auto-Boot install via injected CameraTransport + FW203Deployer."""
+        return self._run_with_fw203(lambda dep: dep.install_autoboot())
+
+    def fw203_uninstall_autoboot(self) -> dict:
+        """FW 2.03 Restore 100% Stock via injected CameraTransport + FW203Deployer."""
+        return self._run_with_fw203(lambda dep: dep.uninstall_autoboot())
+
 
 def _apply_win32_icon(ico_path: Path, title: str = "A7C LUT Studio") -> None:
     """Force-apply app.ico to both window titlebar and Windows taskbar via Win32 WM_SETICON."""
@@ -669,6 +935,12 @@ def _apply_win32_icon(ico_path: Path, title: str = "A7C LUT Studio") -> None:
 
 
 def main() -> None:
+    try:
+        from fw203_usb_adapter import A7CFW203UsbTransport as _A7CFW203UsbTransport
+        register_fw203_transport(lambda: _A7CFW203UsbTransport(msc_pid=0x0D29))
+    except Exception as _fw203_err:
+        print('[WARN] FW203 transport init:', _fw203_err)
+
     global _WINDOW
     if os.name == "nt":
         try:
@@ -708,6 +980,17 @@ def main() -> None:
         httpd.shutdown()
         httpd.server_close()
 
+
+
+
+
+# === OPTIONAL EXTERNAL FW 2.03 TRANSPORT AUTO-HOOK ===
+try:
+    from fw203_usb_adapter import A7CFW203UsbTransport as _A7CFW203UsbTransport
+
+    register_fw203_transport(lambda: _A7CFW203UsbTransport(msc_pid=0x0D29))
+except ImportError:
+    pass
 
 if __name__ == "__main__":
     main()
