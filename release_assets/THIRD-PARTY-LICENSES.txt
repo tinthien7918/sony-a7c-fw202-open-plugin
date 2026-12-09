@@ -1,0 +1,25 @@
+﻿THIRD-PARTY SOFTWARE LICENSES & NOTICES
+=======================================
+
+1. Sony-PMCA-RE (MIT License)
+   Copyright (c) ma1co and contributors
+   Repository: https://github.com
+
+2. zv-e10-toolkit / bionz-x-research (MIT License)
+   Copyright (c) Open-Source BIONZ X Community
+
+3. sony-a7c-open-plugin (MIT / PolyForm Noncommercial Attribution)
+   Copyright (c) waisiwei17
+   Repository: https://github.com
+
+4. pywebview (BSD-3-Clause License)
+   Copyright (c) Roman Sirokov
+
+5. PyUSB & libusb_package (BSD-3-Clause / LGPL-2.1 dynamic wrapper)
+   Copyright (c) Wander Lairson Costa & Chris Reed
+
+6. PyCryptodomex (BSD-2-Clause & Public Domain)
+   Copyright (c) Helder Eijs
+
+7. Python Standard Runtime (PSF License Agreement)
+   Copyright (c) Python Software Foundation
