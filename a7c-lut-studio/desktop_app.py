@@ -894,6 +894,21 @@ class DesktopApi:
         raw_bin = base64.b64decode(b64_data) if b64_data else None
         return self._run_with_fw203(lambda dep: dep.run_ram_preview(suggested_name, raw_bin))
 
+
+    def select_fw203_plugin_dir(self) -> dict[str, Any]:
+        try:
+            import webview
+            win = webview.windows[0] if webview.windows else None
+            if win is None:
+                return {"ok": False, "error": "No active window"}
+            picked = win.create_file_dialog(webview.FOLDER_DIALOG)
+            if not picked:
+                return {"ok": False, "cancelled": True}
+            folder = picked[0] if isinstance(picked, (list, tuple)) else str(picked)
+            return _load_fw203_plugin_from_dir(folder)
+        except Exception as e:
+            return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
     def fw203_install_autoboot(self) -> dict:
         """FW 2.03 Stage 2.3 Auto-Boot install via injected CameraTransport + FW203Deployer."""
         return self._run_with_fw203(lambda dep: dep.install_autoboot())
