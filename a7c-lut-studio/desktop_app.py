@@ -147,6 +147,17 @@ def _load_fw203_plugin_from_dir(folder_path: str | Path) -> dict:
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
+
+# === AUTO-LOAD SAVED OR LOCAL PLUGINS ON STARTUP ===
+try:
+    _exe_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+    _saved_dir = _json.loads(_FW203_CFG_FILE.read_text(encoding="utf-8")).get("plugin_dir") if _FW203_CFG_FILE.is_file() else None
+    for _cand in (_saved_dir, _exe_dir / "plugins"):
+        if _cand and Path(_cand).is_dir() and _load_fw203_plugin_from_dir(_cand).get("ok"):
+            break
+except Exception:
+    pass
+
 def register_fw203_transport(factory_fn: Callable[[], Any]) -> None:
     """Register an external CameraTransport factory for Sony ILCE-7C FW 2.03 (Dependency Injection).
 
@@ -976,15 +987,6 @@ class DesktopApi:
 
 
 
-# === AUTO-LOAD SAVED OR LOCAL PLUGINS ON STARTUP ===
-try:
-    _exe_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
-    _saved_dir = _json.loads(_FW203_CFG_FILE.read_text(encoding="utf-8")).get("plugin_dir") if _FW203_CFG_FILE.is_file() else None
-    for _cand in (_saved_dir, _exe_dir / "plugins"):
-        if _cand and Path(_cand).is_dir() and _load_fw203_plugin_from_dir(_cand).get("ok"):
-            break
-except Exception:
-    pass
 
     def select_fw203_plugin_dir(self) -> dict[str, Any]:
         try:
