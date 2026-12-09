@@ -305,6 +305,20 @@ D:\A7C-Studio\
 
 ---
 
+
+> [!TIP]
+> **💡 Why is `Bluetooth = ON` required? (And how does `Airplane Mode` affect it?)**
+> - **Single Technical Requirement:** Everything relies solely on the Bluetooth service (`bsa_server`) creating a **64 MB RAM disk (`/tmp_bt`)**, which our mod loader uses to run plugins cleanly in RAM without wearing out camera Flash memory.
+> - **Role of `Airplane Mode`:** Turning **`Airplane Mode = ON`** automatically disables Bluetooth on Sony cameras, which prevents `/tmp_bt` from mounting. Keeping `Airplane Mode = OFF` simply allows Bluetooth to stay ON.
+> - **Built-in Quick Toggle (No PC Needed):** Turning **`Bluetooth = OFF`** (or **`Airplane Mode = ON`**) acts as a safe hardware kill-switch—the camera boots **100% factory stock** without deleting your installed mod. Turn `Bluetooth = ON` again and power cycle whenever you want the mods back.
+>
+> **💡 Tại sao cần `Bluetooth = ON`? (Và `Airplane Mode` liên quan gì?)**
+> - **Điều kiện kỹ thuật duy nhất:** Mod chỉ cần dịch vụ Bluetooth (`bsa_server`) chạy để mở ra vùng đĩa RAM tạm **64 MB (`/tmp_bt`)**, giúp chạy toàn bộ giao diện Mod trên RAM mà không làm hao mòn chip nhớ Flash của máy.
+> - **Vai trò của `Airplane Mode`:** Trên máy ảnh Sony, khi bật **`Airplane Mode = ON`** (Chế độ máy bay), máy sẽ tự động ngắt luôn Bluetooth khiến `/tmp_bt` không được tạo. Do đó chỉ cần để **`Airplane Mode = OFF`** để Bluetooth hoạt động bình thường.
+> - **Công tắc tắt/bật Mod nhanh (Không cần PC):** Khi cần mượn/trả máy nguyên bản tạm thời, bạn chỉ cần gạt **`Bluetooth = OFF`** (hoặc bật **`Airplane Mode = ON`**) rồi khởi động lại máy — máy sẽ về **100% zin** mà không mất Mod. Khi nào cần dùng lại chỉ cần mở **`Bluetooth = ON`** và tắt/bật máy.
+
+---
+
 ## 🛠️ Troubleshooting & Known Fixes / Xử lý lỗi thường gặp (EN & VI)
 
 | Symptom / Hiện tượng | Root Cause / Nguyên nhân | Fix / Cách khắc phục |
