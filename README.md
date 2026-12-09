@@ -108,7 +108,6 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 | Mode | After Battery Pull / Power Off | Writes to Camera Flash? | Button in `A7C-LUT-Studio-Pro.exe` |
 | :--- | :--- | :--- | :--- |
-| **🧪 Type 1: Pure-RAM** | Resets to 100% stock on battery pull | **No (0% Flash writes)** | `🧪 Type 1: Pure-RAM Test` |
 | **⚡ Type 2: Auto-Boot** | **Survives battery pull** (auto-loads in ~4–5s) | Writes small boot shell to `/setting/a7c_boot` + `/etc/ld.so.preload` (auto-backs up first) | `⚡ Type 2: Install Auto-Boot` |
 | **🔄 Restore 100% Stock** | Returns camera to **100% factory stock** | Cleanly removes `/etc/ld.so.preload` & `/setting/a7c_boot` | `🔄 Restore 100% Stock` |
 
@@ -152,7 +151,6 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 
 | Chế độ | Khi tháo pin / tắt máy | Ghi vào Flash máy? | Nút trong `A7C-LUT-Studio-Pro.exe` |
 | :--- | :--- | :--- | :--- |
-| **🧪 Kiểu 1: Pure-RAM** | Tắt nguồn/tháo pin là về zin ngay | **Không (0% ghi Flash)** | `🧪 Kiểu 1: Chạy thử trên RAM (Rút pin về zin)` |
 | **⚡ Kiểu 2: Auto-Boot** | **Rút pin / tắt máy không mất** (tự nạp sau 4–5s) | Ghi 2 file nhỏ vào `/setting/a7c_boot` + `/etc/ld.so.preload` (tự backup trước) | `⚡ Kiểu 2: Cài Auto-Boot (Rút pin không mất)` |
 | **🔄 Về zin 100%** | Trả máy ảnh về **100% nguyên bản** | Xóa sạch `/etc/ld.so.preload` & `/setting/a7c_boot` | `🔄 Về zin 100%` |
 
@@ -184,6 +182,25 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 - **Tắt tạm thời ngay trên máy ảnh (không cần PC):** Chỉ cần vào cài đặt máy ảnh tắt **`Bluetooth Function = OFF`** (hoặc bật **`Airplane Mode = ON`**) rồi tắt máy / tháo pin 10 giây — Auto-Boot sẽ không kích hoạt và máy ảnh khởi động **100% zin**. Khi nào muốn bật lại Mod chỉ cần mở **`Bluetooth = ON`**!
 
 ---
+
+
+---
+
+## 🔌 Firmware 2.03 (`39119_08.2026013101`) Setup Guide / Hướng dẫn cài đặt từ A đến Z cho FW 2.03
+
+Because Sony disabled standard USB FileControl on FW 2.03, `A7C-LUT-Studio-Pro.exe` keeps the public release clean and automatically loads an external transport plugin from a local `plugins/` folder placed next to the `.exe`.
+
+### 🇻🇳 Các bước cài đặt chi tiết cho Sony α7C FW 2.03
+1. **Chuẩn bị trên máy ảnh**: Vào `Menu → Setup → Version` kiểm tra đúng **Ver. 2.03**, bật **Bluetooth Function = ON**, tắt **Airplane Mode = OFF**, đặt **USB Connection = Mass Storage**, pin > 50%.
+2. **Tạo thư mục `plugins` cạnh file `.exe`**:
+   - Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **[Releases](https://github.com)** vào một thư mục riêng (ví dụ `D:\A7C-Studio\`), tạo thư mục con **`plugins\fw203_vendor\`**.
+   - Tải thư mục `pmca` từ **[`ma1co/Sony-PMCA-RE`](https://github.com)** chép vào `plugins\fw203_vendor\pmca\`.
+   - Tải `jiritsu_lib.py`, `cam.py`, `camdata.py` và thư mục `payload` từ **[`nolan2628/Sony-ZVE-10-Camtool`](https://github.com)** chép vào `plugins\fw203_vendor\`.
+   - Đặt file cầu nối `fw203_usb_adapter.py` (cài đặt lớp `A7CFW203UsbTransport` gồm 3 hàm `run_sh`, `write_ram_file`, `read_file`) vào trong `plugins\`.
+3. **Cài driver & Kích hoạt Mod**:
+   - Cài driver `libusb-win32` qua **Zadig** cho `ILCE-7C` (`054C:0D29`).
+   - Mở **`A7C-LUT-Studio-Pro.exe`** → chọn **`FW 2.03`** → bấm **⚡ Cài Auto-Boot (Rút pin không mất)**.
+   - Sau khi báo thành công, rút cáp USB, **tháo pin máy ảnh 10 giây** rồi lắp lại và bật nguồn.
 
 ## 🛠️ Troubleshooting & Known Fixes / Xử lý lỗi thường gặp (EN & VI)
 
