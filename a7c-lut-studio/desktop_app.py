@@ -67,6 +67,86 @@ FILE_CONTROL_READ = 2
 TERMINAL_OUTPUT_LIMIT = 512 * 1024
 
 
+
+# === SMART FW 2.03 PLUGIN LOADER ===
+import json as _json
+_FW203_CFG_FILE = Path.home() / ".a7c_lut_studio_fw203.json"
+
+def _load_fw203_plugin_from_dir(folder_path: str | Path) -> dict:
+    root = Path(folder_path).resolve()
+    if not root.is_dir():
+        return {"ok": False, "error": f"Folder not found: {root}"}
+
+    adapter_file = next(root.rglob("fw203_usb_adapter.py"), None)
+    cam_file = next(root.rglob("cam.py"), None)
+    pmca_init = next(root.rglob("pmca/__init__.py"), None)
+
+    for candidate in (
+        adapter_file.parent if adapter_file else None,
+        cam_file.parent if cam_file else None,
+        pmca_init.parent.parent if pmca_init else None,
+        root,
+    ):
+        if candidate and candidate.is_dir() and str(candidate) not in sys.path:
+            sys.path.insert(0, str(candidate))
+
+    if pmca_init:
+        os.environ["PMCA_ROOT"] = str(pmca_init.parent.parent)
+
+    try:
+        import importlib
+        import importlib.util
+        if adapter_file:
+            spec = importlib.util.spec_from_file_location("fw203_usb_adapter_ext", str(adapter_file))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            cls = getattr(mod, "A7CFW203UsbTransport")
+        else:
+            import jiritsu_lib as _jl
+            import cam as _cam
+            class _AutoFW203Transport:
+                def __init__(self, msc_pid: int = 0x0D29):
+                    importlib.reload(_jl)
+                    importlib.reload(_cam)
+                    _jl.MSC_PID = msc_pid
+                    self.jit = _cam.C()
+                def run_sh(self, cmd: str) -> tuple[int, str]:
+                    c, o = _cam.sh(cmd)
+                    return int(c), str(o)
+                def write_ram_file(self, remote_path: str, data: bytes) -> None:
+                    _cam.sh(f"rm -f {remote_path}")
+                    if not data:
+                        _cam.sh(f": > {remote_path}")
+                        return
+                    for off in range(0, len(data), 12288):
+                        _cam.write("/tmp/jiritsu/up.bin", data[off:off + 12288])
+                        _cam.sh(f"cat /tmp/jiritsu/up.bin >> {remote_path}")
+                    _cam.sh("rm -f /tmp/jiritsu/up.bin")
+                def read_file(self, remote_path: str) -> bytes:
+                    st, data = _cam.read(remote_path)
+                    if st == 1 and data is not None:
+                        return bytes(data)
+                    _cam.sh(f"cp {remote_path} /tmp/jiritsu/rd_full.bin 2>/dev/null")
+                    out, idx = bytearray(), 0
+                    while True:
+                        _cam.sh(f"dd if=/tmp/jiritsu/rd_full.bin of=/tmp/jiritsu/rd_part.bin bs=16384 skip={idx} count=1 2>/dev/null")
+                        st2, chunk = _cam.read("/tmp/jiritsu/rd_part.bin")
+                        if st2 != 1 or not chunk:
+                            break
+                        out.extend(chunk)
+                        if len(chunk) < 16384:
+                            break
+                        idx += 1
+                    _cam.sh("rm -f /tmp/jiritsu/rd_full.bin /tmp/jiritsu/rd_part.bin")
+                    return bytes(out)
+            cls = _AutoFW203Transport
+
+        register_fw203_transport(lambda: cls(msc_pid=0x0D29))
+        _FW203_CFG_FILE.write_text(_json.dumps({"plugin_dir": str(root)}, ensure_ascii=False), encoding="utf-8")
+        return {"ok": True, "plugin_dir": str(root)}
+    except Exception as e:
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
 def register_fw203_transport(factory_fn: Callable[[], Any]) -> None:
     """Register an external CameraTransport factory for Sony ILCE-7C FW 2.03 (Dependency Injection).
 
@@ -894,6 +974,17 @@ class DesktopApi:
         raw_bin = base64.b64decode(b64_data) if b64_data else None
         return self._run_with_fw203(lambda dep: dep.run_ram_preview(suggested_name, raw_bin))
 
+
+
+# === AUTO-LOAD SAVED OR LOCAL PLUGINS ON STARTUP ===
+try:
+    _exe_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+    _saved_dir = _json.loads(_FW203_CFG_FILE.read_text(encoding="utf-8")).get("plugin_dir") if _FW203_CFG_FILE.is_file() else None
+    for _cand in (_saved_dir, _exe_dir / "plugins"):
+        if _cand and Path(_cand).is_dir() and _load_fw203_plugin_from_dir(_cand).get("ok"):
+            break
+except Exception:
+    pass
 
     def select_fw203_plugin_dir(self) -> dict[str, Any]:
         try:
