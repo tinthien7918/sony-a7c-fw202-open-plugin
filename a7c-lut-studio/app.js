@@ -890,11 +890,12 @@ document.addEventListener("change", syncFw203PluginBar);
 setInterval(syncFw203PluginBar, 800);
 
 document.getElementById("btnPickFw203Plugin")?.addEventListener("click", async () => {
-  if (!window.pywebview?.api?.select_fw203_plugin_dir) {
-    setToast("Chức năng này hoạt động trong bản app .exe!", true);
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || typeof api.select_fw203_plugin_dir !== "function") {
+    setToast("⏳ Giao diện đang khởi tạo cầu nối API, hãy bấm lại sau 1 giây...", true);
     return;
   }
-  const res = await window.pywebview.api.select_fw203_plugin_dir();
+  const res = await api.select_fw203_plugin_dir();
   if (res?.cancelled) return;
   if (res?.ok) {
     setToast("✅ Đã gắn thành công Plugin FW 2.03: " + res.plugin_dir);
