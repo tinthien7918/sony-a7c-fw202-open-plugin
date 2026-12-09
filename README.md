@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="a7c-lut-studio/app_icon.png" alt="A7C LUT Studio Icon" width="96" />
 </p>
 
@@ -119,7 +119,7 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 | **🔄 Restore 100% Stock** | Returns camera to **100% factory stock** | Cleanly removes `/etc/ld.so.preload` & `/setting/a7c_boot` | `🔄 Restore 100% Stock` |
 
 #### Step 1: Download `A7C-LUT-Studio-Pro.exe`
-1. Download **`A7C-LUT-Studio-Pro.exe`** from the **[Releases](https://github.com/tinthien7918/sony-a7c-fw202-203-open-plugin/releases)** page (verify SHA-256 against `SHA256SUMS.txt`).
+1. Download **`A7C-LUT-Studio-Pro.exe`** from the **[Releases](https://github.com/tinthien7918/sony-a7c-lut-studio/releases)** page (verify SHA-256 against `SHA256SUMS.txt`).
 2. *Note:* Because this is an unsigned community open-source binary, Windows SmartScreen may show *"Windows protected your PC"* → click **More info → Run anyway** (or run from source: `python a7c-lut-studio/desktop_app.py`).
 
 #### Step 2: One-Time Mod Install (Auto-Boot)
@@ -162,7 +162,7 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 | **🔄 Về zin 100%** | Trả máy ảnh về **100% nguyên bản** | Xóa sạch `/etc/ld.so.preload` & `/setting/a7c_boot` | `🔄 Về zin 100%` |
 
 #### Bước 1: Tải `A7C-LUT-Studio-Pro.exe`
-1. Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **[Releases](https://github.com/tinthien7918/sony-a7c-fw202-203-open-plugin/releases)** (kiểm tra mã SHA-256 trong `SHA256SUMS.txt`).
+1. Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **[Releases](https://github.com/tinthien7918/sony-a7c-lut-studio/releases)** (kiểm tra mã SHA-256 trong `SHA256SUMS.txt`).
 2. *Lưu ý:* Vì đây là phần mềm mã nguồn mở cộng đồng chưa ký chứng chỉ thương mại, Windows SmartScreen có thể hiện *"Windows protected your PC"* → bấm **More info → Run anyway** (hoặc tự chạy từ mã nguồn: `python a7c-lut-studio/desktop_app.py`).
 
 #### Bước 2: Cài Mod lần đầu (chỉ cần làm 1 lần)
@@ -206,7 +206,7 @@ See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE) for full license texts.
 5. Ensure battery level is **> 50%**.
 
 #### 3. Prepare the `plugins/` Folder on Windows
-1. Download **`A7C-LUT-Studio-Pro.exe`** from **[Releases](https://github.com/tinthien7918/sony-a7c-fw202-203-open-plugin/releases)** into a dedicated folder (e.g., `D:\A7C-Studio\`).
+1. Download **`A7C-LUT-Studio-Pro.exe`** from **[Releases](https://github.com/tinthien7918/sony-a7c-lut-studio/releases)** into a dedicated folder (e.g., `D:\A7C-Studio\`).
 2. Create a subfolder named **`plugins\fw203_vendor\`** next to the `.exe`.
 3. Download and extract these two public open-source repositories into `plugins\fw203_vendor\`:
    - **Sony USB Protocol (`pmca`):** Download from **[`ma1co/Sony-PMCA-RE`](https://github.com/ma1co/Sony-PMCA-RE)** → copy the `pmca` folder into `plugins\fw203_vendor\pmca\`.
@@ -266,7 +266,7 @@ D:\A7C-Studio\
 5. Đảm bảo pin máy ảnh còn **trên 50%**.
 
 #### 3. Chuẩn bị thư mục `plugins/` trên máy tính Windows
-1. Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **[Releases](https://github.com/tinthien7918/sony-a7c-fw202-203-open-plugin/releases)** về một thư mục riêng (ví dụ: `D:\A7C-Studio\`).
+1. Tải **`A7C-LUT-Studio-Pro.exe`** từ mục **[Releases](https://github.com/tinthien7918/sony-a7c-lut-studio/releases)** về một thư mục riêng (ví dụ: `D:\A7C-Studio\`).
 2. Tạo thư mục con **`plugins\fw203_vendor\`** ngay bên cạnh file `.exe`.
 3. Tải 2 kho mã nguồn mở công khai sau và giải nén vào thư mục `plugins\fw203_vendor\`:
    - **Giao thức USB gốc (`pmca`):** Tải từ **[`ma1co/Sony-PMCA-RE`](https://github.com/ma1co/Sony-PMCA-RE)** → chép thư mục `pmca` vào `plugins\fw203_vendor\pmca\`.
