@@ -2,7 +2,7 @@
   <img src="a7c-lut-studio/app_icon.png" alt="A7C LUT Studio Icon" width="96" />
 </p>
 
-# Sony α7C (ILCE-7C FW 2.02) Open Plugin & A7C LUT Studio
+# Sony α7C (ILCE-7C FW 2.02 & FW 2.03 BETA) Open Plugin & A7C LUT Studio
 
 > [!NOTE]
 > **📌 Firmware Support Status (FW 2.02 Stable & FW 2.03 Beta):**  
