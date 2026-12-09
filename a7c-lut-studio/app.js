@@ -879,34 +879,71 @@ setTimeout(() => {
 }, 600);
 setInterval(pollCameraUsb, 2000);
 
-// === MANUAL FW 2.03 PLUGIN FOLDER PICKER (EN / VI) ===
-function getUiLang() {
-  return (typeof currentLang !== "undefined" ? currentLang : (document.documentElement.lang || "vi")) === "en" ? "en" : "vi";
+// === UNIFIED EN/VI SYNC & FW 2.03 PLUGIN PICKER ===
+function detectActiveLang() {
+  const txt = document.body ? document.body.innerText : "";
+  return txt.includes("1-Click Save Colors") ? "en" : "vi";
 }
 
-function syncFw203PluginBar() {
+const _EXACT_I18N_MAP = [
+  [
+    "Chưa thấy máy ảnh A7C / thẻ SD — hãy cắm dây USB (chế độ Mass Storage) hoặc cắm thẻ SD vào PC rồi bấm Quét thiết bị.",
+    "A7C camera / SD card not detected — connect USB cable (Mass Storage mode) or insert SD card into PC and click Scan Device."
+  ],
+  [
+    "Chưa thấy thẻ SD / máy ảnh A7C (cắm dây USB chế độ Mass Storage hoặc cắm thẻ SD vào PC).",
+    "SD card / A7C camera not detected (connect USB cable in Mass Storage mode or insert SD card into PC)."
+  ],
+  [
+    "Sẵn sàng 18 màu phim (Fuji, Canon, Ricoh, Kodak, Leica, ARRI)! Cắm máy ảnh / thẻ SD rồi bấm nút Xanh để nạp.",
+    "Ready with 18 film looks (Fuji, Canon, Ricoh, Kodak, Leica, ARRI)! Connect camera / SD card and click the Green button to load."
+  ]
+];
+
+function syncAllUiLanguages() {
+  const lang = detectActiveLang();
+
+  // 1. Dịch nút Chọn thư mục Plugin FW 2.03
   const bar = document.getElementById("fw203PluginBar");
   const btn = document.getElementById("btnPickFw203Plugin");
-  if (!bar) return;
-  const fw = (typeof getSelectedFw === "function") ? getSelectedFw() : "2.03";
-  bar.style.display = (fw === "2.03") ? "block" : "none";
+  if (bar) {
+    const fw = (typeof getSelectedFw === "function") ? getSelectedFw() : "2.03";
+    bar.style.display = (fw === "2.03") ? "block" : "none";
+  }
   if (btn) {
-    const lang = getUiLang();
     btn.textContent = lang === "en"
       ? "📂 Select FW 2.03 Plugin Folder (plugins/)"
       : "📂 Chọn thư mục Plugin FW 2.03 (plugins/)";
   }
-}
-document.addEventListener("change", syncFw203PluginBar);
-document.addEventListener("click", (e) => {
-  if (e.target && (e.target.id === "langToggle" || e.target.id === "btnLang" || e.target.closest("[data-lang]"))) {
-    setTimeout(syncFw203PluginBar, 50);
+
+  // 2. Dịch toàn bộ các dòng trạng thái còn sót lại (chuẩn hóa khoảng trắng)
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    const raw = node.nodeValue;
+    if (!raw || !raw.trim()) continue;
+    const norm = raw.replace(/\s+/g, " ").trim();
+    for (const [viStr, enStr] of _EXACT_I18N_MAP) {
+      if (lang === "en" && norm === viStr) {
+        node.nodeValue = raw.replace(raw.trim(), enStr);
+      } else if (lang === "vi" && norm === enStr) {
+        node.nodeValue = raw.replace(raw.trim(), viStr);
+      }
+    }
+    if (lang === "en" && norm.startsWith("✅ Đã gắn thành công Plugin FW 2.03:")) {
+      node.nodeValue = raw.replace("✅ Đã gắn thành công Plugin FW 2.03:", "✅ FW 2.03 Plugin folder linked:");
+    } else if (lang === "vi" && norm.startsWith("✅ FW 2.03 Plugin folder linked:")) {
+      node.nodeValue = raw.replace("✅ FW 2.03 Plugin folder linked:", "✅ Đã gắn thành công Plugin FW 2.03:");
+    }
   }
-});
-setInterval(syncFw203PluginBar, 700);
+}
+
+setInterval(syncAllUiLanguages, 400);
+document.addEventListener("click", () => setTimeout(syncAllUiLanguages, 50));
+document.addEventListener("change", () => setTimeout(syncAllUiLanguages, 50));
 
 document.getElementById("btnPickFw203Plugin")?.addEventListener("click", async () => {
-  const lang = getUiLang();
+  const lang = detectActiveLang();
   const api = window.pywebview && window.pywebview.api;
   if (!api || typeof api.select_fw203_plugin_dir !== "function") {
     setToast(lang === "en"
@@ -926,39 +963,3 @@ document.getElementById("btnPickFw203Plugin")?.addEventListener("click", async (
       : "❌ Lỗi nạp Plugin FW 2.03: " + (res?.error || "Không tìm thấy cam.py / pmca"), true);
   }
 });
-
-// === FULL BILINGUAL STATUS SYNC ===
-const _I18N_PAIRS = [
-  [
-    "Chưa thấy máy ảnh A7C / thẻ SD — hãy cắm dây USB (chế độ Mass Storage) hoặc cắm thẻ SD vào PC rồi bấm Quét thiết bị.",
-    "A7C camera / SD card not detected — connect USB cable (Mass Storage mode) or insert SD card into PC and click Scan."
-  ],
-  [
-    "Chưa thấy thẻ SD / máy ảnh A7C (cắm dây USB chế độ Mass Storage hoặc cắm thẻ SD vào PC).",
-    "SD card / A7C camera not detected (connect USB cable in Mass Storage mode or insert SD card into PC)."
-  ],
-  [
-    "Sẵn sàng 18 màu phim (Fuji, Canon, Ricoh, Kodak, Leica, ARRI)! Cắm máy ảnh / thẻ SD rồi bấm nút Xanh để nạp.",
-    "Ready with 18 film looks (Fuji, Canon, Ricoh, Kodak, Leica, ARRI)! Connect camera / SD card and click the Green button to load."
-  ]
-];
-
-function syncAllRemainingVietnameseTexts() {
-  const lang = (typeof currentLang !== "undefined" ? currentLang : (document.documentElement.lang || "vi")) === "en" ? "en" : "vi";
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-  let node;
-  while ((node = walker.nextNode())) {
-    const val = node.nodeValue;
-    if (!val || !val.trim()) continue;
-    for (const [viText, enText] of _I18N_PAIRS) {
-      if (lang === "en" && val.includes(viText)) {
-        node.nodeValue = val.replace(viText, enText);
-      } else if (lang === "vi" && val.includes(enText)) {
-        node.nodeValue = val.replace(enText, viText);
-      }
-    }
-  }
-}
-
-setInterval(syncAllRemainingVietnameseTexts, 500);
-document.addEventListener("click", () => setTimeout(syncAllRemainingVietnameseTexts, 60));
