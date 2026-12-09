@@ -27,3 +27,7 @@ This project incorporates and adapts open-source components under the MIT Licens
    used solely for descriptive compatibility reference.
    NO PROPRIETARY SONY BINARIES, FIRMWARE IMAGES, ENCRYPTION KEYS, OR
    COPYRIGHTED ASSETS ARE INCLUDED IN THIS REPOSITORY OR ITS RELEASES.
+
+
+GPL Kernel Module Notice (zvc_fl4.ko):
+The bundled zvc_fl4_fw202.ko and zvc_fl4_fw203.ko kernel modules are licensed under GPLv2, derived from open-source BIONZ X LUT kernel driver research (dino2048/ZV-E10-Custom-LUT & waisiwei17/sony-a7c-open-plugin).

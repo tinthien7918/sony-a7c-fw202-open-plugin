@@ -21,10 +21,20 @@
 > - **Not affiliated with, endorsed by, or sponsored by Sony Group Corporation** or any camera manufacturer.  
 > - **Zero proprietary Sony code, firmware dumps, binaries, encryption keys, or copyrighted UI assets** are distributed in this repository. All source code here is clean-room MIT-licensed C, ARM assembly, Python, and Web (HTML/CSS/JS).  
 > - All trademarks (`Sony`, `α7C`, `BIONZ X`, `Fujifilm`, `Canon`, `Ricoh`, `Hasselblad`, `Kodak`, `Leica`, `ARRI`) are the property of their respective owners and are used strictly for descriptive / compatibility reference.
-> - **Use at your own risk.**
+> - **Use at your own risk:** Modifying camera boot files may void your manufacturer warranty; the authors assume zero liability for hardware damage or bricking.
 > - **Good-Faith Contact:** If any rights holder believes any content in this repository requires attribution adjustment or removal, please open a GitHub Issue and it will be addressed promptly.
 
 ---
+
+### 📦 Bundled Release Payloads & GPL Kernel Disclosure (`v1.2.1` Full Edition)
+
+To provide a seamless 1-click experience without requiring end users to install an ARM cross-compiler (`arm-none-eabi-gcc`), the full `A7C-LUT-Studio-Pro.exe` (`v1.2.1`) release bundles **20 pre-compiled camera runtime files** alongside the open-source MIT USB transport layer (`vendor_usb/pmca/`, `zve10_senser.py`):
+
+- **FW 2.02 Bundle (`a7c_payloads/` — 10 files):** `LookPicker.mod`, `MenuA7C2.mod`, `MenuTouchFull.mod`, `a7c_bootd.elf`, `a7c_preload.so`, `core.bin`, `mlv2.req`, `mlv2_guard_compact.elf`, `zvc_ctl.elf`, `zvc_fl4_fw202.ko`.
+- **FW 2.03 Bundle (`build_fw203/` — 10 files):** `LookPicker.mod`, `MenuA7C2.mod`, `MenuTouchFull.mod`, `a7c_bootd.elf`, `a7c_preload.so`, `core.bin`, `mlv2.req`, `mlv2_guard_compact.elf`, `zvc_ctl.elf`, `zvc_fl4_fw203.ko`.
+- **GPL Kernel Module Attribution (`zvc_fl4_fw202.ko` & `zvc_fl4_fw203.ko`):** The Linux kernel module `zvc_fl4.ko` (`license=GPL`) originates from the open-source Sony BIONZ X LUT pipeline research by [`dino2048/ZV-E10-Custom-LUT`](https://github.com) and [`waisiwei17/sony-a7c-open-plugin`](https://github.com). Note that on α7C FW 2.02 (`39119_07`) and FW 2.03 (`39119_08`), the Linux kernel ABI (`vermagic`) remains identical, so both firmware bundles share the verified `zvc_fl4.ko` binary with identical SHA-256 checksums.
+- **3D LUT Data Provenance (`zvc_looks_data.h`):** All 18 built-in film simulation tables are mathematically converted from open community `.cube` profiles (`FujifilmCameraProfiles` and open color science LUTs) into the `ZVLOOK01` grid format—zero proprietary Sony firmware LUT dumps are included.
+
 
 ## 🤖 AI Development Disclosure
 
