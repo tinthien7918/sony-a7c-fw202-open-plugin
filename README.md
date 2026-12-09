@@ -9,6 +9,12 @@
 > - **FW 2.02 (`39119_07.2025061901`):** **Full 1-Click Support** via standard USB Service Mode (`Zadig libusb-win32`).
 > - **FW 2.03 (`39119_08.2026013101`) — Verified Clean-Room Port:** Sony disabled standard `FileControl` (`0xFF01`) and `Terminal` (`0x601:0x1f`) on FW 2.03 (returning error `128`). This repository provides **clean-room C symbol ports** (`build_fw203.py`: `libObj.so` `.bss` `-0x8` offset adjustment) and a **Dependency-Injection manager (`fw203_manager.py` + UI folder picker)** — **no exploit payloads, proprietary Sony binaries, or third-party transport bypasses are distributed here.** Standard LUT management (`/ZVC/*.BIN`) works natively without drivers on **all** firmware versions (2.00, 2.02, 2.03).
 
+> [!IMPORTANT]
+> **⚡ Quick Tip for Users / Lưu ý quan trọng cho người dùng (Đọc nhanh trước khi cài):**
+> - **FW 2.02 Fallback / Dự phòng cho máy FW 2.02:** If you are on **Firmware 2.02** and experience any issue running **`v1.2.1`**, please download and use the dedicated, battle-tested **[`v1.1.0` Release](https://github.com)** instead. *(Nếu bạn đang dùng máy **FW 2.02** mà chạy bản **`v1.2.1`** gặp lỗi, hãy tải và dùng bản **[`v1.1.0`](https://github.com)** ổn định dành riêng cho 2.02).*
+> - **AI-Assisted Setup / Dùng AI hướng dẫn nhanh:** Because this guide covers multiple firmware versions in detail, feel free to **copy this README (or paste the GitHub repo link) into any AI assistant (ChatGPT, Gemini, Claude, etc.)** and ask it to walk you through the exact steps for your camera! *(Vì tài liệu hướng dẫn khá dài và chi tiết, bạn có thể **copy nội dung trang này hoặc gửi link GitHub cho AI (Gemini, ChatGPT, Claude...)** để AI tóm tắt và hướng dẫn từng bước trực tiếp cho bạn!)*
+
+
 > **⚠️ Legal Disclaimer & Non-Affiliation Notice**  
 > This is an **independent, non-commercial, open-source educational and interoperability research project** created for personal experimentation and learning on user-owned hardware.  
 > - **Not affiliated with, endorsed by, or sponsored by Sony Group Corporation** or any camera manufacturer.  
