@@ -878,3 +878,27 @@ setTimeout(() => {
   if (window.pywebview?.api?.check_camera_usb) pollCameraUsb();
 }, 600);
 setInterval(pollCameraUsb, 2000);
+
+// === MANUAL FW 2.03 PLUGIN FOLDER PICKER ===
+function syncFw203PluginBar() {
+  const bar = document.getElementById("fw203PluginBar");
+  if (!bar) return;
+  const fw = (typeof getSelectedFw === "function") ? getSelectedFw() : "2.03";
+  bar.style.display = (fw === "2.03") ? "block" : "none";
+}
+document.addEventListener("change", syncFw203PluginBar);
+setInterval(syncFw203PluginBar, 800);
+
+document.getElementById("btnPickFw203Plugin")?.addEventListener("click", async () => {
+  if (!window.pywebview?.api?.select_fw203_plugin_dir) {
+    setToast("Chức năng này hoạt động trong bản app .exe!", true);
+    return;
+  }
+  const res = await window.pywebview.api.select_fw203_plugin_dir();
+  if (res?.cancelled) return;
+  if (res?.ok) {
+    setToast("✅ Đã gắn thành công Plugin FW 2.03: " + res.plugin_dir);
+  } else {
+    setToast("❌ Lỗi nạp Plugin FW 2.03: " + (res?.error || "Không tìm thấy cam.py / pmca"), true);
+  }
+});
