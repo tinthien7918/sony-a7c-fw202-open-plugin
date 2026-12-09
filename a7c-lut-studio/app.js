@@ -963,3 +963,22 @@ document.getElementById("btnPickFw203Plugin")?.addEventListener("click", async (
       : "❌ Lỗi nạp Plugin FW 2.03: " + (res?.error || "Không tìm thấy cam.py / pmca"), true);
   }
 });
+
+// === TRANSLATE REMAINING HTML STATUS BOX ===
+setInterval(() => {
+  const isEn = document.body && document.body.innerText.includes("1-Click Save Colors");
+  document.querySelectorAll("div, span, p").forEach(el => {
+    if (el.children.length <= 2) {
+      const t = (el.innerText || "").replace(/\s+/g, " ").trim();
+      if (isEn && t.includes("Chưa thấy máy ảnh A7C / thẻ SD")) {
+        el.innerHTML = el.innerHTML
+          .replace("Chưa thấy máy ảnh A7C / thẻ SD — hãy cắm dây USB (chế độ Mass Storage) hoặc cắm thẻ SD vào PC rồi bấm", "A7C camera / SD card not detected — connect USB cable (Mass Storage mode) or insert SD card into PC and click")
+          .replace("Quét thiết bị", "Scan Device");
+      } else if (!isEn && t.includes("A7C camera / SD card not detected")) {
+        el.innerHTML = el.innerHTML
+          .replace("A7C camera / SD card not detected — connect USB cable (Mass Storage mode) or insert SD card into PC and click", "Chưa thấy máy ảnh A7C / thẻ SD — hãy cắm dây USB (chế độ Mass Storage) hoặc cắm thẻ SD vào PC rồi bấm")
+          .replace("Scan Device", "Quét thiết bị");
+      }
+    }
+  });
+}, 400);
